@@ -49,7 +49,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:0 16px 30px}
   <div class="stats" id="stats" hidden>👀 최근 7일 <b id="vToday">-</b>명, 누적 <b id="vTotal">-</b>명</div>
   <div><div class="stats" id="todayBox" hidden>🆕 오늘 올린 상품 <b id="vNew">0</b>개</div></div>
 </header>
-<div class="search"><input id="q" type="search" inputmode="numeric" placeholder="번호 입력 (예: 12)" autocomplete="off"></div>
+<div class="search"><input id="q" type="search" placeholder="번호나 상품 이름 (예: 12, 핫팩)" autocomplete="off"></div>
 <main>
   <div class="note">이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 가격과 할인은 시점에 따라 달라질 수 있으니 쿠팡에서 확인해주세요.</div>
   <div id="list"><p class="empty">불러오는 중...</p></div>
@@ -95,8 +95,12 @@ const GC_CODE = 'pickdeal';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let items = [];
 function render(q) {
-  const list = q ? items.filter(x => String(x.no).startsWith(q)) : items;
-  if (!list.length) { document.getElementById('list').innerHTML = `<p class="empty">${q ? q + '번 상품이 없어요' : '아직 상품이 없어요'}</p>`; return; }
+  q = String(q || '').trim();
+  const num = /^\d+$/.test(q);
+  const key = q.toLowerCase().replace(/\s+/g, '');
+  const list = !q ? items : num ? items.filter(x => String(x.no).startsWith(q))
+    : items.filter(x => (String(x.name || '') + String(x.line || '')).toLowerCase().replace(/\s+/g, '').includes(key));
+  if (!list.length) { document.getElementById('list').innerHTML = `<p class="empty">${q ? `"${esc(q)}" ${num ? '번 ' : ''}상품이 없어요` : '아직 상품이 없어요'}</p>`; return; }
   let last = '';
   document.getElementById('list').innerHTML = list.map(x => {
     const head = !q && x.date !== last ? `<div class="date">${esc(x.date)}</div>` : '';
@@ -108,7 +112,7 @@ function render(q) {
     </a>`;
   }).join('');
 }
-document.getElementById('q').addEventListener('input', e => render(e.target.value.replace(/\D/g, '')));
+document.getElementById('q').addEventListener('input', e => render(e.target.value));
 fetch('picks.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : { items: [] }).catch(() => ({ items: [] })).then(d => {
   items = d.items || [];
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
