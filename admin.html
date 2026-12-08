@@ -575,31 +575,48 @@ $('#histList').addEventListener('click', e => {
 
 // ---------- 시작 ----------
 if (!cfg().token) $('#setBtn').click(); else loadCand();
-// 저장 버튼: 주소가 달라도(깃허브 주소 ↔ pickdeal.cloud) 재생 대신 파일로 받기
+// 저장 버튼
+//  PC: 파일로 바로 받기
+//  폰: 앱 안에서는 다운로드가 막히는 경우가 많아서, 크게 띄워놓고 길게 눌러 저장
+function sameSite(url) {
+  const m = url.match(/^https:\/\/[^/]+\.github\.io\/[^/]+\/(.+)$/);
+  return m ? new URL(m[1], location.href).href : url;
+}
+function viewer(url, isVideo) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff;text-align:center';
+  box.innerHTML = (isVideo
+      ? `<video src="${esc(url)}" controls playsinline style="max-width:100%;max-height:68vh;border-radius:12px;background:#000"></video>
+         <div style="font-size:15px;line-height:1.5">영상 오른쪽 아래 <b>⋮</b> 를 눌러 <b>다운로드</b></div>`
+      : `<img src="${esc(url)}" alt="" style="max-width:100%;max-height:68vh;border-radius:12px;background:#fff">
+         <div style="font-size:15px;line-height:1.5">사진을 <b>길게 눌러</b> <b>이미지 다운로드</b></div>`)
+    + `<div style="display:flex;gap:8px"><button class="btn" data-x="open" style="background:#fff;color:#111">브라우저로 열기</button><button class="btn y" data-x="close">닫기</button></div>`;
+  box.addEventListener('click', e => {
+    const b = e.target.closest('[data-x]');
+    if (!b && e.target !== box) return;
+    if (b?.dataset.x === 'open') window.open(url, '_blank');
+    box.remove();
+  });
+  document.body.appendChild(box);
+}
 document.addEventListener('click', async e => {
   const a = e.target.closest('a[download]');
   if (!a) return;
   e.preventDefault();
+  const url = sameSite(a.href);
   const name = a.getAttribute('download') || 'pickdeal';
+  const isVideo = /\.mp4($|\?)/i.test(url);
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) return viewer(url, isVideo);
   const old = a.textContent;
   a.textContent = '⏳ 받는 중...';
   try {
-    // 예전 깃허브 주소는 같은 사이트 주소로 바꿔서 받기
-    let url = a.href;
-    const m = url.match(/^https:\/\/[^/]+\.github\.io\/[^/]+\/(.+)$/);
-    if (m) url = new URL(m[1], location.href).href;
     const res = await fetch(url, { cache: 'no-store' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const blob = await res.blob();
-    const u = URL.createObjectURL(blob);
+    const u = URL.createObjectURL(await res.blob());
     const t = document.createElement('a');
     t.href = u; t.download = name; document.body.appendChild(t); t.click(); t.remove();
     setTimeout(() => URL.revokeObjectURL(u), 60000);
-    toast('저장했어요 (다운로드 폴더)');
-  } catch (err) {
-    toast('바로 저장이 안 돼서 새 창으로 열어요. 길게 눌러 저장하세요');
-    window.open(a.href, '_blank');
-  }
+  } catch { viewer(url, isVideo); }
   a.textContent = old;
 });
 
