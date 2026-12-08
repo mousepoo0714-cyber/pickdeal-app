@@ -29,8 +29,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:17px;letter-spacing:-.4px;color:var(--tx);text-decoration:none;white-space:nowrap;min-width:0}
 .brand .vn{background:var(--y);border-radius:12px;padding:6px 7px;display:flex}
 .brand svg{width:34px;height:auto}
-.theme{flex:none;display:flex;background:var(--soft);border-radius:12px;padding:3px}
-.theme button{border:0;background:none;border-radius:9px;width:32px;height:30px;padding:0;font-size:15px;color:var(--sub)}
+.theme{display:inline-flex;background:var(--soft);border-radius:12px;padding:3px;margin-bottom:10px}
+.theme button{border:0;background:none;border-radius:9px;padding:5px 10px;font-size:12px;font-weight:700;color:var(--sub)}
+.visit{flex:none;text-align:right;font-size:11.5px;line-height:1.35;color:var(--sub);font-weight:600}
+.visit b{color:var(--tx);font-weight:900;font-size:13px}
+.visit[hidden]{display:none}
 .theme button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 
 /* 마감 시계 */
@@ -150,7 +153,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:24px 0 0}
       <span class="vn"><svg viewBox="0 0 200 90" aria-hidden="true"><rect x="0" y="30" width="200" height="40" rx="10" fill="#1B2A4A"/><rect x="4" y="0" width="141" height="34" rx="8" fill="#1B2A4A"/><polygon points="140,0 150,0 172,32 140,34" fill="#1B2A4A"/><rect x="12" y="7" width="32" height="20" rx="3" fill="#BFE3F5"/><rect x="50" y="7" width="32" height="20" rx="3" fill="#BFE3F5"/><rect x="88" y="7" width="32" height="20" rx="3" fill="#BFE3F5"/><circle cx="45" cy="72" r="17" fill="#111"/><circle cx="160" cy="72" r="17" fill="#111"/><circle cx="45" cy="72" r="7" fill="#ddd"/><circle cx="160" cy="72" r="7" fill="#ddd"/></svg></span>
       서·운·아빠 PICK DEAL
     </a>
-    <div class="theme" id="theme"><button data-t="auto" aria-label="자동" title="자동">◐</button><button data-t="light" aria-label="라이트" title="라이트">☀</button><button data-t="dark" aria-label="다크" title="다크">☾</button></div>
+    <div class="visit" id="visit" hidden></div>
   </div>
 
   <section class="timer">
@@ -171,7 +174,8 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:24px 0 0}
   <div class="search"><label>🔍<input id="q" type="search" placeholder="상품 이름이나 영상 속 번호로 찾아보세요" autocomplete="off"></label></div>
 
   <main id="view"><p class="empty">불러오는 중...</p></main>
-  <footer>서·운·아빠 PICK DEAL, 스레드 @imuro_hotshopping</footer>
+  <footer><div class="theme" id="theme"><button data-t="auto" aria-label="자동" title="자동">◐ 자동</button><button data-t="light" aria-label="라이트" title="라이트">☀ 라이트</button><button data-t="dark" aria-label="다크" title="다크">☾ 다크</button></div>
+  서·운·아빠 PICK DEAL, 스레드 @imuro_hotshopping</footer>
 </div>
 
 <nav class="tabbar"><div id="tabbar">
@@ -191,10 +195,14 @@ const GC_CODE = 'pickdeal';
   s.dataset.goatcounter = `https://${GC_CODE}.goatcounter.com/count`;
   document.head.appendChild(s);
 })();
-let visit = null; // { week, total }
 const gcGet = q => fetch(`https://${GC_CODE}.goatcounter.com/counter/%2Fpicks.json${q}`, { cache: 'no-store' })
   .then(r => r.ok ? r.json() : (r.status === 404 ? { count: '0' } : null)).catch(() => null);
-Promise.all([gcGet('?start=week'), gcGet('')]).then(([w, a]) => { if (a) { visit = { week: w?.count || '0', total: a.count || '0' }; if (view === 'pick') render(); } });
+Promise.all([gcGet('?start=week'), gcGet('')]).then(([w, a]) => {
+  if (!a) return;
+  const el = document.getElementById('visit');
+  el.innerHTML = `👀 최근 7일 <b>${esc(w?.count || '0')}</b>명<br>누적 <b>${esc(a.count || '0')}</b>명`;
+  el.hidden = false;
+});
 
 // ---------- 공통 ----------
 const $ = s => document.querySelector(s);
@@ -267,7 +275,7 @@ function sorted(list) {
   const a = [...list];
   if (sort === 'rate') a.sort((x, y) => (y.r || 0) - (x.r || 0));
   else if (sort === 'low') a.sort((x, y) => (x.p || 9e9) - (y.p || 9e9));
-  else if (sort === 'drop') a.sort((x, y) => (y.dn || 0) - (x.dn || 0) || (y.low || 0) - (x.low || 0));
+  else if (sort === 'drop') a.sort((x, y) => (y.dn || 0) - (x.dn || 0) || (y.low || 0) - (x.low || 0) || ((y.o || y.p) - y.p) - ((x.o || x.p) - x.p));
   else a.sort((x, y) => (y.gb || 0) - (x.gb || 0) || (y.low || 0) - (x.low || 0) || (x.rk || 99) - (y.rk || 99));
   return a;
 }
@@ -298,9 +306,8 @@ function render() {
       ${board(group === '전체' ? '오늘의 특가' : esc(group) + (sub !== '전체' ? ' ' + esc(sub) : '') + ' 특가', '로켓배송 상품만<br>아빠가 하루 3번 모아요', list)}`;
     if (view === 'cat') { view = 'deal'; $('#groups').scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }
   } else if (view === 'low') {
-    const lows = deals.filter(x => x.low || x.dn);
-    const days = Math.max(1, ...deals.map(x => x.days || 1));
-    const line = days < 7 ? `가격 기록 ${days}일째<br>7일이 지나면 30일 최저가도 알려드려요` : '지난번보다 내렸거나<br>최근 30일 중 가장 싼 상품';
+    const lows = deals.filter(x => x.low || x.dn || x.r);
+    const line = '쿠팡 정가보다 할인 중이거나<br>지난번보다 가격이 내린 상품';
     el.innerHTML = board('가격 내림', line, lows);
   } else if (view === 'end') {
     const h = tickTimer();
@@ -310,7 +317,6 @@ function render() {
     const nNew = picks.filter(x => String(x.date || '').slice(0, 10) === today).length;
     let last = '';
     el.innerHTML = `<section class="pickhead"><h2>⭐ 서운아빠 PICK</h2><p>영상에서 본 번호를 찾아 눌러주세요 👇</p>
-      ${visit ? `<div class="stats">👀 최근 7일 <b>${esc(visit.week)}</b>명, 누적 <b>${esc(visit.total)}</b>명</div>` : ''}
       ${nNew ? `<div><div class="stats" id="todayBox">🆕 오늘 올린 상품 <b>${nNew}</b>개</div></div>` : ''}</section>`
       + (picks.length ? picks.map(x => { const head = x.date !== last ? `<div class="date">${esc(x.date)}</div>` : ''; last = x.date; return head + pickItem(x); }).join('') : '<p class="empty">아직 상품이 없어요</p>');
   } else if (view === 'fav') {
@@ -337,7 +343,7 @@ function renderSearch(el) {
 }
 
 // ---------- 이벤트 ----------
-function go(v) { view = v; query = ''; $('#q').value = ''; shown = 40; render(); if (v !== 'cat') $('#menu').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+function go(v) { if (v === 'low') sort = 'drop'; else if (view === 'low') sort = 'rec'; view = v; query = ''; $('#q').value = ''; shown = 40; render(); if (v !== 'cat') $('#menu').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
 $('#menu').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
 $('#tabbar').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
 $('#home').onclick = e => { e.preventDefault(); group = '전체'; sub = '전체'; go('deal'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
