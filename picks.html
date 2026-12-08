@@ -70,9 +70,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .search input::placeholder{color:var(--sub);font-weight:500}
 
 /* 대주제 */
-.groups{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 8px}
-.groups button{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:9px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:800}
-.groups button span{font-size:20px;line-height:1.2}
+.groups{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.groups button{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 11px 5px 8px;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800;white-space:nowrap}
+.groups button span{font-size:15px;line-height:1}
 .groups button em{font-style:normal;font-size:11px;color:var(--sub);font-weight:600}
 .groups button.on{background:var(--n);border-color:var(--n);color:#fff}
 .groups button.on em{color:var(--y)}
@@ -142,6 +142,25 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tabbar button span{font-size:21px;line-height:1.2;filter:grayscale(1);opacity:.7}
 .tabbar button.on{color:var(--r)}
 .tabbar button.on span{filter:none;opacity:1}
+/* PC 화면 (창 넓이 900px 이상) */
+@media (min-width:900px){
+  .wrap{max-width:1080px}
+  .duo{display:grid;grid-template-columns:1.1fr 1fr;gap:12px;align-items:stretch;margin-bottom:12px}
+  .duo .note{margin:0;display:flex;align-items:center;font-size:13px}
+  .timer{padding:12px 18px}
+  .flip{margin:8px 0}
+  .flip i{width:34px;height:44px;font-size:27px;line-height:44px}
+  .menu{grid-template-columns:repeat(4,1fr)}
+  .menu button{flex-direction:row;justify-content:center;gap:10px;padding:8px}
+  .menu .ic{width:40px;height:40px;font-size:19px}
+  .menu button > b + small{display:none}
+  .grid{grid-template-columns:repeat(5,1fr)}
+  .board{padding:14px 18px 12px}
+  .board h2{font-size:22px}
+  .board p br{display:none}
+  .sorts{margin-top:10px}
+  .pickhead{padding:14px}
+}
 footer{text-align:center;font-size:12px;color:var(--sub);padding:24px 0 0}
 </style>
 </head>
@@ -156,6 +175,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:24px 0 0}
     <div class="visit" id="visit" hidden></div>
   </div>
 
+  <div class="duo">
   <section class="timer">
     <div class="t"><span class="tag">쿠팡</span>골드박스 아침 7시에 바뀌어요</div>
     <div class="flip" id="flip"></div>
@@ -163,6 +183,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:24px 0 0}
   </section>
 
   <div class="note">ⓘ 이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 가격과 할인은 시점에 따라 달라질 수 있으니 쿠팡에서 확인해주세요.</div>
+  </div>
 
   <nav class="menu" id="menu">
     <button data-v="deal"><span class="ic">🔥</span><b>오늘의 특가</b><small>로켓배송</small></button>
@@ -303,15 +324,15 @@ function render() {
     if (sub !== '전체') list = list.filter(x => x.c === sub);
     el.innerHTML = `<div class="groups" id="groups">${gl.map(([g, n]) => `<button data-g="${esc(g)}" class="${group === g ? 'on' : ''}"><span>${ICON[g] || '📦'}</span>${esc(g)}<em>${n}</em></button>`).join('')}</div>
       ${cats.length > 1 ? `<div class="subs" id="subs">${['전체', ...cats].map(c => `<button class="chip ${sub === c ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
-      ${board(group === '전체' ? '오늘의 특가' : esc(group) + (sub !== '전체' ? ' ' + esc(sub) : '') + ' 특가', '로켓배송 상품만<br>아빠가 하루 3번 모아요', list)}`;
+      ${board(group === '전체' ? '오늘의 특가' : esc(group) + (sub !== '전체' ? ' ' + esc(sub) : '') + ' 특가', '로켓배송 상품만 <br>아빠가 하루 3번 모아요', list)}`;
     if (view === 'cat') { view = 'deal'; $('#groups').scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }
   } else if (view === 'low') {
     const lows = deals.filter(x => x.low || x.dn || x.r);
-    const line = '쿠팡 정가보다 할인 중이거나<br>지난번보다 가격이 내린 상품';
+    const line = '쿠팡 정가보다 할인 중이거나 <br>지난번보다 가격이 내린 상품';
     el.innerHTML = board('가격 내림', line, lows);
   } else if (view === 'end') {
     const h = tickTimer();
-    el.innerHTML = board('마감임박 골드박스', `${h}시간 뒤 아침 7시에<br>새 상품으로 바뀌어요`, deals.filter(x => x.gb));
+    el.innerHTML = board('마감임박 골드박스', `${h}시간 뒤 아침 7시에 <br>새 상품으로 바뀌어요`, deals.filter(x => x.gb));
   } else if (view === 'pick') {
     const today = kstToday();
     const nNew = picks.filter(x => String(x.date || '').slice(0, 10) === today).length;
