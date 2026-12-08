@@ -575,6 +575,34 @@ $('#histList').addEventListener('click', e => {
 
 // ---------- 시작 ----------
 if (!cfg().token) $('#setBtn').click(); else loadCand();
+// 저장 버튼: 주소가 달라도(깃허브 주소 ↔ pickdeal.cloud) 재생 대신 파일로 받기
+document.addEventListener('click', async e => {
+  const a = e.target.closest('a[download]');
+  if (!a) return;
+  e.preventDefault();
+  const name = a.getAttribute('download') || 'pickdeal';
+  const old = a.textContent;
+  a.textContent = '⏳ 받는 중...';
+  try {
+    // 예전 깃허브 주소는 같은 사이트 주소로 바꿔서 받기
+    let url = a.href;
+    const m = url.match(/^https:\/\/[^/]+\.github\.io\/[^/]+\/(.+)$/);
+    if (m) url = new URL(m[1], location.href).href;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    const u = URL.createObjectURL(blob);
+    const t = document.createElement('a');
+    t.href = u; t.download = name; document.body.appendChild(t); t.click(); t.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+    toast('저장했어요 (다운로드 폴더)');
+  } catch (err) {
+    toast('바로 저장이 안 돼서 새 창으로 열어요. 길게 눌러 저장하세요');
+    window.open(a.href, '_blank');
+  }
+  a.textContent = old;
+});
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
