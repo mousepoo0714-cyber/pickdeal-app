@@ -606,7 +606,15 @@ document.addEventListener('click', async e => {
   const url = sameSite(a.href);
   const name = a.getAttribute('download') || 'pickdeal';
   const isVideo = /\.mp4($|\?)/i.test(url);
-  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) return viewer(url, isVideo);
+  const rel = url.startsWith(new URL('./', location.href).href) ? url.slice(new URL('./', location.href).href.length).split('?')[0] : '';
+  // 안드로이드: 설치한 앱 안에서는 다운로드가 막혀서, 크롬 탭에서 바로 받기 (dl.html)
+  if (/Android/i.test(navigator.userAgent) && rel) {
+    const page = new URL(`dl.html?f=${encodeURIComponent(rel)}&n=${encodeURIComponent(name)}`, location.href);
+    const intent = `intent://${page.host}${page.pathname}${page.search}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(page.href)};end`;
+    location.href = window.matchMedia('(display-mode: standalone)').matches ? intent : page.href;
+    return;
+  }
+  if (/iPhone|iPad/i.test(navigator.userAgent)) return viewer(url, isVideo);
   const old = a.textContent;
   a.textContent = '⏳ 받는 중...';
   try {

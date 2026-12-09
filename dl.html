@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pick Deal 다운로드</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--y:#FFC93C;--n:#1B2A4A}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;background:#F4F1EA;color:var(--n);font:16px/1.5 -apple-system,"Noto Sans KR",sans-serif;text-align:center}
+h1{font-size:20px;margin:0}
+p{margin:0;color:#555}
+a.btn{display:inline-block;background:var(--y);color:var(--n);font-weight:800;text-decoration:none;border-radius:14px;padding:14px 26px}
+img,video{max-width:100%;max-height:45vh;border-radius:12px;background:#fff}
+</style>
+</head>
+<body>
+<h1 id="t">⏳ 받는 중...</h1>
+<p id="m">잠시만 기다려주세요</p>
+<a class="btn" id="b" hidden>⬇️ 다시 받기</a>
+<div id="pv"></div>
+<script>
+// 사용: dl.html?f=media/파일.mp4&n=저장이름.mp4  (같은 사이트의 파일만)
+const q = new URLSearchParams(location.search);
+const f = (q.get('f') || '').replace(/^\/+/, '');
+const name = (q.get('n') || f.split('/').pop() || 'pickdeal').replace(/[\\/:*?"<>|]/g, '_');
+const $ = id => document.getElementById(id);
+async function get() {
+  if (!/^(media|blog)\/[\w.\-]+$/.test(f)) { $('t').textContent = '잘못된 주소예요'; $('m').textContent = ''; return; }
+  $('t').textContent = '⏳ 받는 중...';
+  try {
+    const res = await fetch(f + '?t=' + Date.now(), { cache: 'no-store' });
+    if (res.status === 404) throw new Error('wait');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    $('t').textContent = '✅ 다운로드했어요';
+    $('m').textContent = '알림창이나 갤러리의 Download 앨범에서 확인하세요. 이 창은 닫아도 돼요.';
+    $('b').hidden = false; $('b').href = u; $('b').download = name;
+  } catch (e) {
+    if (e.message === 'wait') {
+      $('t').textContent = '아직 준비 중이에요';
+      $('m').textContent = '방금 만든 파일은 1~3분 뒤에 열려요. 잠시 뒤 다시 받기를 눌러주세요.';
+    } else {
+      $('t').textContent = '바로 받기가 안 됐어요';
+      $('m').textContent = /\.mp4$/i.test(f) ? '아래 영상의 ⋮ 를 눌러 다운로드하세요' : '아래 사진을 길게 눌러 이미지 다운로드하세요';
+      $('pv').innerHTML = /\.mp4$/i.test(f) ? `<video src="${f}" controls playsinline></video>` : `<img src="${f}" alt="">`;
+    }
+    $('b').hidden = false; $('b').removeAttribute('href'); $('b').onclick = e => { e.preventDefault(); get(); };
+  }
+}
+get();
+</script>
+</body>
+</html>
