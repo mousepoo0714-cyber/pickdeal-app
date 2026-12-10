@@ -111,7 +111,15 @@ a.btn{text-decoration:none}
     <div class="card"><div style="font-weight:700;margin-bottom:6px">지난 철칙</div><div id="ruleList" class="meta" style="margin:0"></div></div>
   </section>
 
-  <section id="tab-hist" class="hide"><div id="histList"></div></section>
+  <section id="tab-hist" class="hide">
+    <div class="card" style="margin-bottom:12px">
+      <b>📣 pickdeal.cloud 홍보글</b>
+      <p class="meta" style="margin:4px 0 10px">자동: 아침 6시, 오전 11시, 오후 5시. 그날 특가로 글을 새로 써서 스레드에 올려요.</p>
+      <div class="row" style="margin-top:0"><button class="btn y" id="promoNow">홍보글 지금 올리기</button></div>
+      <p class="meta" id="promoLast" style="margin-top:8px"></p>
+    </div>
+    <div id="histList"></div>
+  </section>
 
   <section id="tab-set" class="hide">
     <div class="card">
@@ -552,6 +560,7 @@ $('#ruleBtn').onclick = async () => {
 
 // ---------- 기록 ----------
 async function loadHist() {
+  loadPromo();
   $('#histList').innerHTML = '<p class="empty">불러오는 중...</p>';
   try {
     const h = await getJson('data/history.json', { posted: [] });
@@ -572,6 +581,27 @@ $('#histList').addEventListener('click', e => {
   const b = e.target.closest('[data-h]'); if (!b) return;
   copyText(histItems[+b.dataset.k]?.[b.dataset.h] || '', NAMES[b.dataset.h]);
 });
+
+// ---------- 홍보글 ----------
+async function loadPromo() {
+  try {
+    const p = await getJson('data/promo.json', {});
+    $('#promoLast').innerHTML = p.force ? '⏳ 올리는 중...' : p.last ? `마지막: ${esc(p.last.at)} (${p.last.slot === 'manual' ? '수동' : esc(p.last.slot) + '시'}) ${p.last.url ? `<a href="${esc(p.last.url)}" target="_blank" rel="noopener">보기</a>` : ''}` : '아직 올린 홍보글이 없어요';
+  } catch {}
+}
+$('#promoNow').onclick = async () => {
+  if (!confirm('지금 홍보글을 스레드에 올릴까요?')) return;
+  const b = $('#promoNow'); b.disabled = true;
+  try {
+    const cur = await gh('data/promo.json', { allow404: true });
+    const old = cur ? JSON.parse(decodeURIComponent(escape(atob(cur.content.replace(/\n/g, ''))))) : {};
+    await putJson('data/promo.json', { ...old, force: true }, '홍보글 수동 요청', cur?.sha);
+    try { await dispatch('publish.yml'); toast('1~2분 안에 올라가요'); }
+    catch { toast('요청은 저장했어요. 다음 게시 확인 때 올라가요 (토큰에 Actions 권한을 넣으면 바로 올라가요)'); }
+    $('#promoLast').textContent = '⏳ 올리는 중...';
+  } catch (e) { toast(e.message); }
+  b.disabled = false;
+};
 
 // ---------- 시작 ----------
 if (!cfg().token) $('#setBtn').click(); else loadCand();
