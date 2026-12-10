@@ -593,9 +593,9 @@ $('#promoNow').onclick = async () => {
   if (!confirm('지금 홍보글을 스레드에 올릴까요?')) return;
   const b = $('#promoNow'); b.disabled = true;
   try {
-    const cur = await gh('data/promo.json', { allow404: true });
-    const old = cur ? JSON.parse(decodeURIComponent(escape(atob(cur.content.replace(/\n/g, ''))))) : {};
-    await putJson('data/promo.json', { ...old, force: true }, '홍보글 수동 요청', cur?.sha);
+    const old = await getJson('data/promo.json', {}).catch(() => ({}));
+    const cur = await gh('data/promo.json', { allow404: true }).catch(() => null);
+    await putJson('data/promo.json', { ...(old || {}), force: true }, '홍보글 수동 요청', cur?.sha);
     try { await dispatch('publish.yml'); toast('1~2분 안에 올라가요'); }
     catch { toast('요청은 저장했어요. 다음 게시 확인 때 올라가요 (토큰에 Actions 권한을 넣으면 바로 올라가요)'); }
     $('#promoLast').textContent = '⏳ 올리는 중...';
