@@ -217,14 +217,31 @@ const GC_CODE = 'pickdeal';
   s.dataset.goatcounter = `https://${GC_CODE}.goatcounter.com/count`;
   document.head.appendChild(s);
 })();
-const gcGet = q => fetch(`https://${GC_CODE}.goatcounter.com/counter/%2Fpicks.json${q}`, { cache: 'no-store' })
-  .then(r => r.ok ? r.json() : (r.status === 404 ? { count: '0' } : null)).catch(() => null);
-Promise.all([gcGet('?start=week'), gcGet('')]).then(([w, a]) => {
-  if (!a) return;
-  const el = document.getElementById('visit');
-  el.innerHTML = `👀 최근 7일 <b>${esc(w?.count || '0')}</b>명<br>누적 <b>${esc(a.count || '0')}</b>명`;
-  el.hidden = false;
-});
+// ---------- 방문자 수 (실시간, 직접 셈) ----------
+// 페이지가 열릴 때 바로 숫자를 올림. 같은 폰(브라우저)은 하루 1번만 셈.
+// 저장소: Abacus 무료 카운터 (pickdeal.cloud/키 이름)
+const CNT = 'https://abacus.jasoncameron.dev';
+const CNT_NS = 'pickdeal.cloud';
+const PAST_TOTAL = 170; // 직접 세기 전까지 GoatCounter에 기록된 누적 방문자
+(async function visits() {
+  const kday = ms => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+  const today = kday(Date.now());
+  let first = false;
+  try { first = localStorage.getItem('pd-visit') !== today; localStorage.setItem('pd-visit', today); } catch { first = true; }
+  const call = (op, key) => fetch(`${CNT}/${op}/${CNT_NS}/${key}`, { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null).then(j => (j && typeof j.value === 'number') ? j.value : 0).catch(() => null);
+  try {
+    const [day, total] = first
+      ? await Promise.all([call('hit', 'd' + today), call('hit', 'total')])
+      : await Promise.all([call('get', 'd' + today), call('get', 'total')]);
+    if (total == null) return;
+    const past = await Promise.all([1, 2, 3, 4, 5, 6].map(k => call('get', 'd' + kday(Date.now() - k * 864e5))));
+    const week = (day || 0) + past.reduce((a, b) => a + (b || 0), 0);
+    const el = document.getElementById('visit');
+    el.innerHTML = `👀 오늘 <b>${(day || 0).toLocaleString()}</b>명, 7일 <b>${week.toLocaleString()}</b>명<br>누적 <b>${(total + PAST_TOTAL).toLocaleString()}</b>명`;
+    el.hidden = false;
+  } catch {}
+})();
 
 // ---------- 공통 ----------
 const $ = s => document.querySelector(s);
