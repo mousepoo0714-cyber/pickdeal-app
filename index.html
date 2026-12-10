@@ -235,10 +235,8 @@ const PAST_TOTAL = 170; // 직접 세기 전까지 GoatCounter에 기록된 누�
       ? await Promise.all([call('hit', 'd' + today), call('hit', 'total')])
       : await Promise.all([call('get', 'd' + today), call('get', 'total')]);
     if (total == null) return;
-    const past = await Promise.all([1, 2, 3, 4, 5, 6].map(k => call('get', 'd' + kday(Date.now() - k * 864e5))));
-    const week = (day || 0) + past.reduce((a, b) => a + (b || 0), 0);
     const el = document.getElementById('visit');
-    el.innerHTML = `👀 오늘 <b>${(day || 0).toLocaleString()}</b>명, 7일 <b>${week.toLocaleString()}</b>명<br>누적 <b>${(total + PAST_TOTAL).toLocaleString()}</b>명`;
+    el.innerHTML = `👀 오늘 <b>${(day || 0).toLocaleString()}</b>명<br>누적 <b>${(total + PAST_TOTAL).toLocaleString()}</b>명`;
     el.hidden = false;
   } catch {}
 })();
