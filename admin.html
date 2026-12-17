@@ -111,13 +111,17 @@ a.btn{text-decoration:none}
     <div class="card"><div style="font-weight:700;margin-bottom:6px">지난 철칙</div><div id="ruleList" class="meta" style="margin:0"></div></div>
   </section>
 
-  <section id="tab-hist" class="hide">
-    <div class="card" style="margin-bottom:12px">
-      <b>📣 pickdeal.cloud 홍보글</b>
-      <p class="meta" style="margin:4px 0 10px">자동: 아침 6시, 오전 11시, 오후 5시. 그날 특가로 글을 새로 써서 스레드에 올려요.</p>
-      <div class="row" style="margin-top:0"><button class="btn y" id="promoNow">홍보글 지금 올리기</button></div>
-      <p class="meta" id="promoLast" style="margin-top:8px"></p>
+  <section id="tab-promo" class="hide">
+    <div class="card">
+      <div style="font-weight:700;font-size:16px">📣 홍보글 올리기</div>
+      <p class="meta" style="margin:4px 0 0">누를 때만 올라가요. 특가 중 상품 1개를 골라 사진 카드 3장 + 질문형 글로 <b>스레드, 인스타</b>에 올려요. 첫 댓글에 쿠팡 링크와 pickdeal.cloud가 달려요.</p>
+      <button class="btn y w" id="promoNow" style="margin-top:12px">홍보글 지금 올리기</button>
+      <p class="meta" id="promoStat" style="margin:8px 0 0"></p>
     </div>
+    <div class="card"><div style="font-weight:700;margin-bottom:6px">올린 홍보글 <span class="meta" id="promoCnt"></span></div><div id="promoList"></div></div>
+  </section>
+
+  <section id="tab-hist" class="hide">
     <div id="histList"></div>
   </section>
 
@@ -142,6 +146,7 @@ a.btn{text-decoration:none}
 <nav>
   <button data-tab="cand" class="on">후보</button>
   <button data-tab="rule">철칙</button>
+  <button data-tab="promo">홍보</button>
   <button data-tab="review">검토 <span id="revCnt"></span></button>
   <button data-tab="hist">기록</button>
 </nav>
@@ -207,16 +212,17 @@ const dispatch = wf => api(`actions/workflows/${wf}/dispatches`, { method: 'POST
 let tab = 'cand';
 function show(t) {
   tab = t;
-  ['cand', 'rule', 'review', 'hist', 'set'].forEach(n => $('#tab-' + n).classList.toggle('hide', n !== t));
+  ['cand', 'rule', 'promo', 'review', 'hist', 'set'].forEach(n => $('#tab-' + n).classList.toggle('hide', n !== t));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $('#candBar').classList.toggle('hide', t !== 'cand');
   if (t === 'cand' && !cand) loadCand();
   if (t === 'review') loadDrafts();
   if (t === 'hist') loadHist();
   if (t === 'rule') loadRules();
+  if (t === 'promo') loadPromo();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.tab));
-$('#reloadBtn').onclick = () => { if (tab === 'rule') loadRules(); else if (tab === 'cand') loadCand(); else if (tab === 'review') loadDrafts(); else if (tab === 'hist') loadHist(); };
+$('#reloadBtn').onclick = () => { if (tab === 'promo') loadPromo(); else if (tab === 'rule') loadRules(); else if (tab === 'cand') loadCand(); else if (tab === 'review') loadDrafts(); else if (tab === 'hist') loadHist(); };
 $('#setBtn').onclick = () => { const u = new URL('./', location.href).href; $('#picksLink').href = u; $('#picksLink').textContent = u; const c = cfg(); $('#cOwner').value = c.owner; $('#cRepo').value = c.repo; $('#cToken').value = c.token; show('set'); };
 $('#saveBtn').onclick = () => {
   store.set('owner', $('#cOwner').value.trim()); store.set('repo', $('#cRepo').value.trim()); store.set('token', $('#cToken').value.trim());
@@ -560,7 +566,6 @@ $('#ruleBtn').onclick = async () => {
 
 // ---------- 기록 ----------
 async function loadHist() {
-  loadPromo();
   $('#histList').innerHTML = '<p class="empty">불러오는 중...</p>';
   try {
     const h = await getJson('data/history.json', { posted: [] });
@@ -582,25 +587,45 @@ $('#histList').addEventListener('click', e => {
   copyText(histItems[+b.dataset.k]?.[b.dataset.h] || '', NAMES[b.dataset.h]);
 });
 
-// ---------- 홍보글 ----------
+// ---------- 홍보글 (완전 수동) ----------
+let promoWait = null; // { since: 마지막 올린 시각, until: 기다리는 마감 }
 async function loadPromo() {
   try {
-    const p = await getJson('data/promo.json', {});
-    $('#promoLast').innerHTML = p.force ? '⏳ 올리는 중...' : p.last ? `마지막: ${esc(p.last.at)} (${p.last.slot === 'manual' ? '수동' : esc(p.last.slot) + '시'}) ${p.last.url ? `<a href="${esc(p.last.url)}" target="_blank" rel="noopener">보기</a>` : ''}` : '아직 올린 홍보글이 없어요';
-  } catch {}
+    const [p, reqs] = await Promise.all([getJson('data/promo.json', {}), api('contents/data/promo-requests', { allow404: true }).catch(() => null)]);
+    const pending = (reqs || []).filter(f => f.name.endsWith('.json')).length;
+    const hist = p.history || [];
+    if (promoWait && hist[0]?.at && hist[0].at !== promoWait.since) { promoWait = null; toast('홍보글이 올라갔어요'); }
+    if (promoWait && p.lastError && p.lastError.at > promoWait.sinceErr) { promoWait = null; }
+    let stat = '';
+    if (pending || promoWait) stat = '⏳ 올리는 중... (2~4분 걸려요, 자동으로 새로고침해요)';
+    else if (p.lastError) stat = `⚠️ 마지막 시도 실패 (${esc(p.lastError.at)}): ${esc(p.lastError.msg)}`;
+    else if (hist[0]) stat = `마지막: ${esc(hist[0].at)}`;
+    $('#promoStat').innerHTML = stat;
+    $('#promoNow').disabled = !!(pending || promoWait);
+    $('#promoCnt').textContent = hist.length ? `${hist.length}개` : '';
+    $('#promoList').innerHTML = hist.length ? hist.map(x => `<div class="hist" style="padding:8px 0;border-top:1px solid var(--line)">
+      <img src="${esc(x.image)}" alt="" referrerpolicy="no-referrer">
+      <div style="min-width:0"><div class="meta" style="margin:0">${esc(x.at)}</div>
+      <div style="font-size:14px;font-weight:600">${esc(x.head)}</div>
+      <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)} · ${esc(x.price)}</div>
+      ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">스레드</a>` : ''}${x.insta ? `<a href="${esc(x.insta)}" target="_blank" rel="noopener">인스타</a>` : x.instaErr ? '<span class="badge">인스타 실패</span>' : ''}</div></div>`).join('')
+      : '<p class="empty">아직 올린 홍보글이 없어요</p>';
+    clearTimeout(loadPromo.t);
+    if ((pending || promoWait) && tab === 'promo' && (!promoWait || Date.now() < promoWait.until)) loadPromo.t = setTimeout(loadPromo, 15000);
+    else if (promoWait && Date.now() >= promoWait.until) { promoWait = null; $('#promoNow').disabled = false; }
+  } catch (e) { $('#promoStat').textContent = e.message; }
 }
 $('#promoNow').onclick = async () => {
-  if (!confirm('지금 홍보글을 스레드에 올릴까요?')) return;
+  if (!confirm('지금 홍보글을 스레드, 인스타에 올릴까요?')) return;
   const b = $('#promoNow'); b.disabled = true;
   try {
-    const old = await getJson('data/promo.json', {}).catch(() => ({}));
-    const cur = await gh('data/promo.json', { allow404: true }).catch(() => null);
-    await putJson('data/promo.json', { ...(old || {}), force: true }, '홍보글 수동 요청', cur?.sha);
-    try { await dispatch('publish.yml'); toast('1~2분 안에 올라가요'); }
-    catch { toast('요청은 저장했어요. 다음 게시 확인 때 올라가요 (토큰에 Actions 권한을 넣으면 바로 올라가요)'); }
-    $('#promoLast').textContent = '⏳ 올리는 중...';
-  } catch (e) { toast(e.message); }
-  b.disabled = false;
+    const p = await getJson('data/promo.json', {}).catch(() => ({}));
+    promoWait = { since: p.history?.[0]?.at || '', sinceErr: p.lastError?.at || '', until: Date.now() + 8 * 60e3 };
+    await putJson(`data/promo-requests/${Date.now()}.json`, { at: new Date().toISOString() }, '홍보글 요청');
+    toast('요청했어요. 2~4분 안에 올라가요');
+    $('#promoStat').textContent = '⏳ 올리는 중... (2~4분 걸려요, 자동으로 새로고침해요)';
+    clearTimeout(loadPromo.t); loadPromo.t = setTimeout(loadPromo, 15000);
+  } catch (e) { promoWait = null; toast(e.message); b.disabled = false; }
 };
 
 // ---------- 시작 ----------
