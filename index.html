@@ -350,12 +350,8 @@ function render() {
     const h = tickTimer();
     el.innerHTML = board('마감임박 골드박스', `${h}시간 뒤 아침 7시에 <br>새 상품으로 바뀌어요`, deals.filter(x => x.gb));
   } else if (view === 'pick') {
-    const today = kstToday();
-    const nNew = picks.filter(x => String(x.date || '').slice(0, 10) === today).length;
-    let last = '';
-    el.innerHTML = `<section class="pickhead"><h2>⭐ 서운아빠 PICK</h2><p>영상에서 본 번호를 찾아 눌러주세요 👇</p>
-      ${nNew ? `<div><div class="stats" id="todayBox">🆕 오늘 올린 상품 <b>${nNew}</b>개</div></div>` : ''}</section>`
-      + (picks.length ? picks.map(x => { const head = x.date !== last ? `<div class="date">${esc(x.date)}</div>` : ''; last = x.date; return head + pickItem(x); }).join('') : '<p class="empty">아직 상품이 없어요</p>');
+    el.innerHTML = `<section class="pickhead"><h2>⭐ 서운아빠 PICK</h2><p>영상에서 본 번호를 찾아 눌러주세요 👇</p></section><div style="height:12px"></div>`
+      + (picks.length ? picks.map(pickItem).join('') : '<p class="empty">아직 상품이 없어요</p>');
   } else if (view === 'fav') {
     const list = Object.values(favs);
     const d = list.filter(x => x.kind === 'd').map(x => deals.find(y => y.id === x.id) || x.item);
