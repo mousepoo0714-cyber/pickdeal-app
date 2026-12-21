@@ -200,7 +200,7 @@ async function addPick(d) {
   const no = d.no || Math.max(0, ...items.map(x => Number(x.no) || 0)) + 1;
   const now = new Date();
   items.unshift({ no, name: d.pickName || d.product.name.slice(0, 30), line: d.pickLine || '', image: d.product.image, link: d.link,
-    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}` });
+    date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, pid: String(d.product.id || d.productId || ''), price: d.product.price ?? null });
   const res = await fetch(url, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: `상품 모음 ${no}번 추가`, content: b64(JSON.stringify({ updatedAt: now.toISOString(), items: items.slice(0, 100) }, null, 2)), ...(cur?.sha ? { sha: cur.sha } : {}) }) });
   if (!res.ok) throw new Error(`깃허브 ${res.status}`);
