@@ -444,7 +444,7 @@ function renderDrafts(list) {
       ${field(d, i, 'comment', d.kind === 'rule' ? '💬 첫 답글 (내가 먼저 다는 댓글)' : '💬 스레드 첫 댓글 (링크)', d.kind === 'rule' ? 2 : 4)}
       ${field(d, i, 'insta', '📸 인스타 캡션', 6)}
       ${d.ytVideo?.url ? `<label class="l"><span>▶️ 유튜브용 영상 (상품 장면 없음, 유료 프로모션 체크 안 해도 됨)</span></label><div class="row" style="margin-top:0"><a class="btn y" href="${esc(d.ytVideo.url)}" download="youtube_${esc(d.id)}.mp4">⬇️ 유튜브용 영상 저장</a><a class="btn" href="${esc(d.ytVideo.url)}" target="_blank" rel="noopener">미리보기</a></div>` : ''}
-      ${d.youtubeTitle != null ? field(d, i, 'youtubeTitle', '▶️ 유튜브 제목', 2) + field(d, i, 'youtube', '▶️ 유튜브 설명', 6) : ''}
+      ${d.youtubeTitle != null ? field(d, i, 'youtubeTitle', '▶️ 유튜브 제목', 2) + field(d, i, 'youtube', '▶️ 유튜브 설명', 6) + (d.youtubePin != null ? field(d, i, 'youtubePin', '📌 유튜브 고정 댓글', 3) : '') : ''}
       ${d.blogImg?.url ? `<label class="l"><span>📝 블로그 대표 사진</span></label><img src="${esc(d.blogImg.url)}" alt="" style="width:100%;border-radius:12px;display:block" onerror="this.outerHTML='<div class=&quot;vwait&quot;>사진 공개 준비 중 (1~3분 뒤 새로고침)</div>'"><div class="row"><a class="btn y" href="${esc(d.blogImg.url)}" download="blog_${esc(d.id)}.png">⬇️ 블로그 사진 저장</a></div>` : ''}
       ${d.blog != null ? field(d, i, 'blogTitle', '📝 블로그 제목', 2) + field(d, i, 'blog', '📝 블로그 본문', 10) + field(d, i, 'blogTags', '📝 블로그 태그', 2) : ''}
       ${d.check ? `<div class="check">점검: ${esc(d.check)}</div>` : ''}
@@ -489,8 +489,8 @@ function readReel(d, i) {
   }
   return reel;
 }
-const LIMITS = { threads: 500, comment: 500, insta: 2200, youtubeTitle: 100, youtube: 5000, blogTitle: 100, blog: 5000, blogTags: 300 };
-const NAMES = { threads: '스레드 본글', comment: '첫 댓글', insta: '인스타 캡션', youtubeTitle: '유튜브 제목', youtube: '유튜브 설명', blogTitle: '블로그 제목', blog: '블로그 본문', blogTags: '블로그 태그' };
+const LIMITS = { threads: 500, comment: 500, insta: 2200, youtubeTitle: 100, youtube: 5000, youtubePin: 1000, blogTitle: 100, blog: 5000, blogTags: 300 };
+const NAMES = { threads: '스레드 본글', comment: '첫 댓글', insta: '인스타 캡션', youtubeTitle: '유튜브 제목', youtube: '유튜브 설명', youtubePin: '유튜브 고정 댓글', blogTitle: '블로그 제목', blog: '블로그 본문', blogTags: '블로그 태그' };
 function field(d, i, f, label, rows) {
   return `<label class="l"><span>${label}</span><span><span data-cnt="${f}${i}"></span> <button class="cp" data-a="copy" data-f2="${f}" data-i="${i}">복사</button></span></label>
       <textarea rows="${rows}" data-f="${f}" data-i="${i}">${esc(d[f])}</textarea>`;
@@ -522,7 +522,7 @@ $('#revList').addEventListener('click', async e => {
     return copyText(d[b.dataset.f2] || '', NAMES[b.dataset.f2]);
   }
   if (a === 'copyAll') {
-    const parts = [['🧵 스레드 본글', d.threads], ['💬 첫 댓글', d.comment], ['📸 인스타', d.insta], ['▶️ 유튜브 제목', d.youtubeTitle], ['▶️ 유튜브 설명', d.youtube], ['📝 블로그 제목', d.blogTitle], ['📝 블로그 본문', d.blog], ['📝 블로그 태그', d.blogTags]].filter(x => x[1]);
+    const parts = [['🧵 스레드 본글', d.threads], ['💬 첫 댓글', d.comment], ['📸 인스타', d.insta], ['▶️ 유튜브 제목', d.youtubeTitle], ['▶️ 유튜브 설명', d.youtube], ['📌 유튜브 고정 댓글', d.youtubePin], ['📝 블로그 제목', d.blogTitle], ['📝 블로그 본문', d.blog], ['📝 블로그 태그', d.blogTags]].filter(x => x[1]);
     return copyText(parts.map(([k, v]) => `${k}\n${v}`).join('\n\n────────\n\n'), '글 전체');
   }
   if (a === 'del' && !confirm('이 글을 버릴까요?')) return;
@@ -549,7 +549,7 @@ $('#revList').addEventListener('click', async e => {
       const now = new Date();
       hist.posted.unshift({ kind: d.kind || 'deal', productId: d.productId || '', name: d.kind === 'rule' ? `쇼핑왕의 철칙 #${d.n} ${d.title}` : d.product.name,
         image: d.product?.image || '', link: d.link || '', postedAt: now.toISOString(),
-        postedKst: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`, manual: true, threadsUrl: '', instaUrl: '', blogTitle: d.blogTitle || '', blog: d.blog || '', blogTags: d.blogTags || '', blogImg: d.blogImg?.url || '', ytVideo: d.ytVideo?.url || '', youtubeTitle: d.youtubeTitle || '', youtube: d.youtube || '' });
+        postedKst: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`, manual: true, threadsUrl: '', instaUrl: '', blogTitle: d.blogTitle || '', blog: d.blog || '', blogTags: d.blogTags || '', blogImg: d.blogImg?.url || '', ytVideo: d.ytVideo?.url || '', youtubeTitle: d.youtubeTitle || '', youtube: d.youtube || '', youtubePin: d.youtubePin || '' });
       await putJson('data/history.json', hist, '직접 게시 기록', cur?.sha);
       if (d.kind !== 'rule') { try { await addPick(d); } catch (e) { toast('상품 모음 페이지 추가 실패: ' + e.message); } }
       await delFile(_path, _sha, '직접 게시');
@@ -606,6 +606,7 @@ async function loadHist() {
       <div style="min-width:0"><div class="meta" style="margin:0">${esc(x.postedKst)}</div>
       <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</div>
       ${x.manual ? '<span class="badge">직접 올림</span>' : ''}${x.link ? `<button class="cp" data-h="link" data-k="${k}" style="margin:0 10px 0 0">스토리 링크 복사</button>` : ''}${x.threadsUrl ? `<a href="${esc(x.threadsUrl)}" target="_blank" rel="noopener">스레드</a>` : ''}${x.instaUrl ? `<a href="${esc(x.instaUrl)}" target="_blank" rel="noopener">인스타</a>` : ''}
+      ${!x.ytVideo && x.youtubeTitle ? `<div class="row" style="margin-top:6px"><button class="cp" data-h="youtubeTitle" data-k="${k}">유튜브 제목</button><button class="cp" data-h="youtube" data-k="${k}">설명</button>${x.youtubePin ? `<button class="cp" data-h="youtubePin" data-k="${k}">고정 댓글</button>` : ''}</div>` : ''}
       ${x.ytVideo ? `<div class="row" style="margin-top:6px"><a class="cp" href="${esc(x.ytVideo)}" download="youtube.mp4" style="text-decoration:none">유튜브 영상 저장</a><button class="cp" data-h="youtubeTitle" data-k="${k}">유튜브 제목</button><button class="cp" data-h="youtube" data-k="${k}">설명</button></div>` : ''}
       ${x.blog ? `<div class="row" style="margin-top:6px"><button class="cp" data-h="blogTitle" data-k="${k}">블로그 제목</button><button class="cp" data-h="blog" data-k="${k}">본문</button><button class="cp" data-h="blogTags" data-k="${k}">태그</button>${x.blogImg ? `<a class="cp" href="${esc(x.blogImg)}" download="blog.png" style="text-decoration:none">사진 저장</a>` : ''}</div>` : ''}</div></div>`).join('')
       : '<p class="empty">아직 올린 글이 없어요</p>';
