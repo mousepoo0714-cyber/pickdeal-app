@@ -574,7 +574,7 @@ async function loadHist() {
       <img src="${esc(x.image)}" alt="" referrerpolicy="no-referrer">
       <div style="min-width:0"><div class="meta" style="margin:0">${esc(x.postedKst)}</div>
       <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</div>
-      ${x.manual ? '<span class="badge">직접 올림</span>' : ''}${x.threadsUrl ? `<a href="${esc(x.threadsUrl)}" target="_blank" rel="noopener">스레드</a>` : ''}${x.instaUrl ? `<a href="${esc(x.instaUrl)}" target="_blank" rel="noopener">인스타</a>` : ''}
+      ${x.manual ? '<span class="badge">직접 올림</span>' : ''}${x.link ? `<button class="cp" data-h="link" data-k="${k}" style="margin:0 10px 0 0">스토리 링크 복사</button>` : ''}${x.threadsUrl ? `<a href="${esc(x.threadsUrl)}" target="_blank" rel="noopener">스레드</a>` : ''}${x.instaUrl ? `<a href="${esc(x.instaUrl)}" target="_blank" rel="noopener">인스타</a>` : ''}
       ${x.ytVideo ? `<div class="row" style="margin-top:6px"><a class="cp" href="${esc(x.ytVideo)}" download="youtube.mp4" style="text-decoration:none">유튜브 영상 저장</a><button class="cp" data-h="youtubeTitle" data-k="${k}">유튜브 제목</button><button class="cp" data-h="youtube" data-k="${k}">설명</button></div>` : ''}
       ${x.blog ? `<div class="row" style="margin-top:6px"><button class="cp" data-h="blogTitle" data-k="${k}">블로그 제목</button><button class="cp" data-h="blog" data-k="${k}">본문</button><button class="cp" data-h="blogTags" data-k="${k}">태그</button>${x.blogImg ? `<a class="cp" href="${esc(x.blogImg)}" download="blog.png" style="text-decoration:none">사진 저장</a>` : ''}</div>` : ''}</div></div>`).join('')
       : '<p class="empty">아직 올린 글이 없어요</p>';
@@ -584,7 +584,7 @@ async function loadHist() {
 let histItems = [];
 $('#histList').addEventListener('click', e => {
   const b = e.target.closest('[data-h]'); if (!b) return;
-  copyText(histItems[+b.dataset.k]?.[b.dataset.h] || '', NAMES[b.dataset.h]);
+  copyText(histItems[+b.dataset.k]?.[b.dataset.h] || '', b.dataset.h === 'link' ? '스토리 링크' : NAMES[b.dataset.h]);
 });
 
 // ---------- 홍보글 (완전 수동) ----------

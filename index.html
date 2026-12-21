@@ -364,8 +364,11 @@ function render() {
 }
 
 function renderSearch(el) {
-  const q = query.trim();
-  const num = /^\d+$/.test(q);
+  // "75번", "75 번", "#75", "No.75" 도 75로 인식
+  const raw = query.trim();
+  const m = raw.match(/^(?:#|no\.?\s*)?(\d+)\s*번?$/i);
+  const q = m ? m[1] : raw;
+  const num = !!m;
   const key = q.toLowerCase().replace(/\s+/g, '');
   const has = s => String(s || '').toLowerCase().replace(/\s+/g, '').includes(key);
   const p = num ? picks.filter(x => String(x.no).startsWith(q)) : picks.filter(x => has(x.name) || has(x.line));
