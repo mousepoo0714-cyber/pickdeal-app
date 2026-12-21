@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /dl.html
+
+Sitemap: https://pickdeal.cloud/sitemap.xml
