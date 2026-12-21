@@ -50,12 +50,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .search.top{margin:0 0 10px}
 .timer.mini{padding:10px 14px 9px}
 .timer.mini .t{font-size:13.5px;justify-content:space-between;gap:6px}
-.timer.mini .t .tag{flex:none}
+.timer.mini .t .tag{flex:none;font-size:15px;font-weight:900;padding:5px 12px;border-radius:10px;color:#5a3a00;background:linear-gradient(135deg,#fff3b0 0%,#ffd24a 35%,#e8a90c 65%,#ffe68a 100%);box-shadow:0 2px 6px rgba(200,140,0,.35),inset 0 1px 0 rgba(255,255,255,.7);text-shadow:0 1px 0 rgba(255,255,255,.5);position:relative;overflow:hidden}
+.timer.mini .t .tag::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);animation:shine 2.8s infinite}
+@keyframes shine{0%{left:-60%}55%,100%{left:130%}}
 .timer.mini .flip{margin:0 0 0 auto;gap:2px}
 .timer.mini .flip i{width:22px;height:30px;font-size:18px;line-height:30px;border-radius:6px}
 .timer.mini .flip s{font-size:14px;margin:0 1px}
 .timer.mini .bar{height:3px;margin-top:8px}
-.duo .note{font-size:11px;padding:7px 12px;margin:8px 0;line-height:1.45}
+.duo .note{font-size:9.5px;padding:6px 10px;margin:8px 0;line-height:1.5;letter-spacing:-.3px}
 .note{font-size:12.5px;color:var(--sub);border:1px solid var(--line);border-radius:16px;padding:11px 14px;margin:12px 0}
 
 /* 메뉴 4칸 */
@@ -195,11 +197,11 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:24px 0 0}
 
   <div class="duo">
   <section class="timer mini">
-    <div class="t"><span class="tag">골드박스</span><span style="white-space:nowrap">7시 교체</span><div class="flip" id="flip"></div></div>
+    <div class="t"><span class="tag">✨ 골드박스</span><span style="white-space:nowrap">7시 교체</span><div class="flip" id="flip"></div></div>
     <div class="bar"><div id="bar" style="width:0"></div></div>
   </section>
 
-  <div class="note">ⓘ 이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 가격과 할인은 시점에 따라 달라질 수 있으니 쿠팡에서 확인해주세요.</div>
+  <div class="note">ⓘ 이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 가격은 바뀔 수 있으니 쿠팡에서 확인해주세요.</div>
   </div>
 
 
