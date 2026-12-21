@@ -448,7 +448,7 @@ function renderDrafts(list) {
       ${d.blogImg?.url ? `<label class="l"><span>📝 블로그 대표 사진</span></label><img src="${esc(d.blogImg.url)}" alt="" style="width:100%;border-radius:12px;display:block" onerror="this.outerHTML='<div class=&quot;vwait&quot;>사진 공개 준비 중 (1~3분 뒤 새로고침)</div>'"><div class="row"><a class="btn y" href="${esc(d.blogImg.url)}" download="blog_${esc(d.id)}.png">⬇️ 블로그 사진 저장</a></div>` : ''}
       ${d.blog != null ? field(d, i, 'blogTitle', '📝 블로그 제목', 2) + field(d, i, 'blog', '📝 블로그 본문', 10) + field(d, i, 'blogTags', '📝 블로그 태그', 2) : ''}
       ${d.check ? `<div class="check">점검: ${esc(d.check)}</div>` : ''}
-      <div class="tg"><label><input type="checkbox" data-t="threads" data-i="${i}" checked> 스레드</label><label><input type="checkbox" data-t="insta" data-i="${i}" checked> 인스타</label>${d.kind === 'rule' ? `<label><input type="checkbox" data-t="youtube" data-i="${i}" checked> 유튜브 (저녁 7시 30분 예약)</label>` : ''}</div>
+      <div class="tg"><label><input type="checkbox" data-t="threads" data-i="${i}" checked> 스레드</label><label><input type="checkbox" data-t="insta" data-i="${i}" checked> 인스타</label>${d.kind === 'rule' ? `<label><input type="checkbox" data-t="youtube" data-i="${i}" checked> 유튜브 (바로 공개, 오늘 이미 올렸으면 내일 아침 7:30)</label>` : ''}</div>
       <label class="l"><span>게시 시간 (비우면 바로)</span></label>
       <input type="datetime-local" data-time="${i}" min="${localInput(new Date())}" value="">
       <div class="row">
