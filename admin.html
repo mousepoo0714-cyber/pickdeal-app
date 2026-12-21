@@ -448,7 +448,7 @@ function renderDrafts(list) {
       ${d.blogImg?.url ? `<label class="l"><span>📝 블로그 대표 사진</span></label><img src="${esc(d.blogImg.url)}" alt="" style="width:100%;border-radius:12px;display:block" onerror="this.outerHTML='<div class=&quot;vwait&quot;>사진 공개 준비 중 (1~3분 뒤 새로고침)</div>'"><div class="row"><a class="btn y" href="${esc(d.blogImg.url)}" download="blog_${esc(d.id)}.png">⬇️ 블로그 사진 저장</a></div>` : ''}
       ${d.blog != null ? field(d, i, 'blogTitle', '📝 블로그 제목', 2) + field(d, i, 'blog', '📝 블로그 본문', 10) + field(d, i, 'blogTags', '📝 블로그 태그', 2) : ''}
       ${d.check ? `<div class="check">점검: ${esc(d.check)}</div>` : ''}
-      <div class="tg"><label><input type="checkbox" data-t="threads" data-i="${i}" checked> 스레드</label><label><input type="checkbox" data-t="insta" data-i="${i}" checked> 인스타</label></div>
+      <div class="tg"><label><input type="checkbox" data-t="threads" data-i="${i}" checked> 스레드</label><label><input type="checkbox" data-t="insta" data-i="${i}" checked> 인스타</label>${d.kind === 'rule' ? `<label><input type="checkbox" data-t="youtube" data-i="${i}" checked> 유튜브 (저녁 7시 30분 예약)</label>` : ''}</div>
       <label class="l"><span>게시 시간 (비우면 바로)</span></label>
       <input type="datetime-local" data-time="${i}" min="${localInput(new Date())}" value="">
       <div class="row">
@@ -534,8 +534,8 @@ $('#revList').addEventListener('click', async e => {
     if (a === 'approve') {
       if ([...d.threads].length > 500 || [...d.comment].length > 500) { b.disabled = false; return toast('스레드는 500자까지예요'); }
       const t = document.querySelector(`[data-time="${i}"]`).value;
-      const targets = { threads: document.querySelector(`[data-t="threads"][data-i="${i}"]`).checked, insta: document.querySelector(`[data-t="insta"][data-i="${i}"]`).checked };
-      if (!targets.threads && !targets.insta) { b.disabled = false; return toast('올릴 곳을 하나 이상 골라주세요'); }
+      const targets = { threads: document.querySelector(`[data-t="threads"][data-i="${i}"]`).checked, insta: document.querySelector(`[data-t="insta"][data-i="${i}"]`).checked, youtube: !!document.querySelector(`[data-t="youtube"][data-i="${i}"]`)?.checked };
+      if (!targets.threads && !targets.insta && !targets.youtube) { b.disabled = false; return toast('올릴 곳을 하나 이상 골라주세요'); }
       await putJson(_path, { ...data, status: 'approved', targets, publishAt: t ? new Date(t).toISOString() : new Date().toISOString(), approvedAt: new Date().toISOString() }, '승인', _sha);
       toast(t ? `${fmt(new Date(t).toISOString())} 예약했어요` : '승인! 1~2분 안에 올라가요');
     } else if (a === 'rerender') {
@@ -605,7 +605,7 @@ async function loadHist() {
       <img src="${esc(x.image)}" alt="" referrerpolicy="no-referrer">
       <div style="min-width:0"><div class="meta" style="margin:0">${esc(x.postedKst)}</div>
       <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</div>
-      ${x.manual ? '<span class="badge">직접 올림</span>' : ''}${x.link ? `<button class="cp" data-h="link" data-k="${k}" style="margin:0 10px 0 0">스토리 링크 복사</button>` : ''}${x.threadsUrl ? `<a href="${esc(x.threadsUrl)}" target="_blank" rel="noopener">스레드</a>` : ''}${x.instaUrl ? `<a href="${esc(x.instaUrl)}" target="_blank" rel="noopener">인스타</a>` : ''}
+      ${x.manual ? '<span class="badge">직접 올림</span>' : ''}${x.link ? `<button class="cp" data-h="link" data-k="${k}" style="margin:0 10px 0 0">스토리 링크 복사</button>` : ''}${x.threadsUrl ? `<a href="${esc(x.threadsUrl)}" target="_blank" rel="noopener">스레드</a>` : ''}${x.instaUrl ? `<a href="${esc(x.instaUrl)}" target="_blank" rel="noopener">인스타</a>` : ''}${x.ytUrl ? `<a href="${esc(x.ytUrl)}" target="_blank" rel="noopener">유튜브 ${x.ytAt ? fmt(x.ytAt) + ' 공개' : ''}</a>` : ''}
       ${!x.ytVideo && x.youtubeTitle ? `<div class="row" style="margin-top:6px"><button class="cp" data-h="youtubeTitle" data-k="${k}">유튜브 제목</button><button class="cp" data-h="youtube" data-k="${k}">설명</button>${x.youtubePin ? `<button class="cp" data-h="youtubePin" data-k="${k}">고정 댓글</button>` : ''}</div>` : ''}
       ${x.ytVideo ? `<div class="row" style="margin-top:6px"><a class="cp" href="${esc(x.ytVideo)}" download="youtube.mp4" style="text-decoration:none">유튜브 영상 저장</a><button class="cp" data-h="youtubeTitle" data-k="${k}">유튜브 제목</button><button class="cp" data-h="youtube" data-k="${k}">설명</button></div>` : ''}
       ${x.blog ? `<div class="row" style="margin-top:6px"><button class="cp" data-h="blogTitle" data-k="${k}">블로그 제목</button><button class="cp" data-h="blog" data-k="${k}">본문</button><button class="cp" data-h="blogTags" data-k="${k}">태그</button>${x.blogImg ? `<a class="cp" href="${esc(x.blogImg)}" download="blog.png" style="text-decoration:none">사진 저장</a>` : ''}</div>` : ''}</div></div>`).join('')
