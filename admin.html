@@ -115,7 +115,12 @@ a.btn{text-decoration:none}
     <div class="card">
       <div style="font-weight:700;font-size:16px">📣 홍보글 올리기</div>
       <p class="meta" style="margin:4px 0 0">누를 때만 올라가요. 특가 중 상품 1개를 골라 사진 카드 3장 + 질문형 글로 <b>스레드, 인스타</b>에 올려요. 첫 댓글에 쿠팡 링크와 pickdeal.cloud가 달려요.</p>
-      <button class="btn y w" id="promoNow" style="margin-top:12px">홍보글 지금 올리기</button>
+      <button class="btn y w promoBtn" data-mode="one" id="promoNow" style="margin-top:12px">📣 상품 1개 홍보글 올리기</button>
+      <div class="row">
+        <button class="btn promoBtn" data-mode="gb-am" style="background:linear-gradient(135deg,#ffe68a,#f2b705);color:#3a2a00">☀️ 아침 골드박스 3개</button>
+        <button class="btn p promoBtn" data-mode="gb-pm">🌙 저녁 골드박스 마감 알림</button>
+      </div>
+      <p class="meta" style="margin:6px 0 0">골드박스는 아침 7시 이후 한 번, 저녁 8~10시에 한 번 올리면 좋아요. 저녁 알림은 아침에 올린 3개를 다시 알려요.</p>
       <p class="meta" id="promoStat" style="margin:8px 0 0"></p>
     </div>
     <div class="card"><div style="font-weight:700;margin-bottom:6px">올린 홍보글 <span class="meta" id="promoCnt"></span></div><div id="promoList"></div></div>
@@ -204,8 +209,34 @@ async function addPick(d) {
   const res = await fetch(url, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: `상품 모음 ${no}번 추가`, content: b64(JSON.stringify({ updatedAt: now.toISOString(), items: items.slice(0, 100) }, null, 2)), ...(cur?.sha ? { sha: cur.sha } : {}) }) });
   if (!res.ok) throw new Error(`깃허브 ${res.status}`);
+  // 상품별 공유 주소 pickdeal.cloud/p/<번호>/
+  try {
+    const pu = `https://api.github.com/repos/${c.owner}/${appRepoName()}/contents/p/${no}/index.html`;
+    const old = await fetch(pu, { headers: H, cache: 'no-store' }).then(r => r.ok ? r.json() : null);
+    await fetch(pu, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: `상품 ${no}번 공유 페이지`, content: b64(pickPageHtml(items[0])), ...(old?.sha ? { sha: old.sha } : {}) }) });
+  } catch {}
   return no;
 }
+function pickPageHtml(x) {
+  const won2 = n => Number(n).toLocaleString('ko-KR') + '원';
+  const title = `${x.no}번 ${x.name}${x.price ? ` 약 ${won2(x.price)}` : ''} | 서운아빠 PICK`;
+  const desc = `${x.line || '서운아빠가 고른 로켓배송 상품'}. 가격은 바뀔 수 있어요. (쿠팡 파트너스 활동으로 수수료를 받을 수 있어요)`;
+  return `<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="https://pickdeal.cloud/p/${x.no}/">
+<meta property="og:type" content="product">
+<meta property="og:url" content="https://pickdeal.cloud/p/${x.no}/">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+${x.image ? `<meta property="og:image" content="${esc(x.image)}">` : '<meta property="og:image" content="https://pickdeal.cloud/icon-512.png">'}
+<script>location.replace('/#${x.no}');<\/script>
+<meta http-equiv="refresh" content="0; url=/#${x.no}">
+</head><body style="font-family:sans-serif;text-align:center;padding:40px"><a href="/#${x.no}">${esc(x.no)}번 상품 보러 가기</a></body></html>
+`;
+}
+
 const dispatch = wf => api(`actions/workflows/${wf}/dispatches`, { method: 'POST', body: JSON.stringify({ ref: 'main' }) });
 
 // ---------- 탭 ----------
@@ -601,27 +632,30 @@ async function loadPromo() {
     else if (p.lastError) stat = `⚠️ 마지막 시도 실패 (${esc(p.lastError.at)}): ${esc(p.lastError.msg)}`;
     else if (hist[0]) stat = `마지막: ${esc(hist[0].at)}`;
     $('#promoStat').innerHTML = stat;
-    $('#promoNow').disabled = !!(pending || promoWait);
+    document.querySelectorAll('.promoBtn').forEach(b => b.disabled = !!(pending || promoWait));
     $('#promoCnt').textContent = hist.length ? `${hist.length}개` : '';
     $('#promoList').innerHTML = hist.length ? hist.map(x => `<div class="hist" style="padding:8px 0;border-top:1px solid var(--line)">
       <img src="${esc(x.image)}" alt="" referrerpolicy="no-referrer">
       <div style="min-width:0"><div class="meta" style="margin:0">${esc(x.at)}</div>
       <div style="font-size:14px;font-weight:600">${esc(x.head)}</div>
       <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)} · ${esc(x.price)}</div>
-      ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">스레드</a>` : ''}${x.insta ? `<a href="${esc(x.insta)}" target="_blank" rel="noopener">인스타</a>` : x.instaErr ? '<span class="badge">인스타 실패</span>' : ''}</div></div>`).join('')
+      ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">스레드</a>` : ''}${x.insta ? `<a href="${esc(x.insta)}" target="_blank" rel="noopener">인스타</a>` : x.instaErr ? '<span class="badge">인스타 실패</span>' : ''}${(x.links || []).map((l, j) => `<button class="cp" data-pl="${esc(l)}" style="margin:4px 6px 0 0">스토리 링크${x.links.length > 1 ? ' ' + (j + 1) : ''} 복사</button>`).join('')}</div></div>`).join('')
       : '<p class="empty">아직 올린 홍보글이 없어요</p>';
     clearTimeout(loadPromo.t);
     if ((pending || promoWait) && tab === 'promo' && (!promoWait || Date.now() < promoWait.until)) loadPromo.t = setTimeout(loadPromo, 15000);
     else if (promoWait && Date.now() >= promoWait.until) { promoWait = null; $('#promoNow').disabled = false; }
   } catch (e) { $('#promoStat').textContent = e.message; }
 }
-$('#promoNow').onclick = async () => {
-  if (!confirm('지금 홍보글을 스레드, 인스타에 올릴까요?')) return;
-  const b = $('#promoNow'); b.disabled = true;
+$('#promoList').addEventListener('click', e => { const b = e.target.closest('[data-pl]'); if (b) copyText(b.dataset.pl, '스토리 링크'); });
+document.querySelectorAll('.promoBtn').forEach(b => b.onclick = () => promoGo(b.dataset.mode, b));
+async function promoGo(mode, b) {
+  const label = { one: '상품 1개 홍보글', 'gb-am': '아침 골드박스 3개', 'gb-pm': '저녁 골드박스 마감 알림' }[mode];
+  if (!confirm(`지금 "${label}"을 스레드, 인스타에 올릴까요?`)) return;
+  b.disabled = true;
   try {
     const p = await getJson('data/promo.json', {}).catch(() => ({}));
     promoWait = { since: p.history?.[0]?.at || '', sinceErr: p.lastError?.at || '', until: Date.now() + 8 * 60e3 };
-    await putJson(`data/promo-requests/${Date.now()}.json`, { at: new Date().toISOString() }, '홍보글 요청');
+    await putJson(`data/promo-requests/${Date.now()}.json`, { at: new Date().toISOString(), mode }, `홍보글 요청 (${label})`);
     toast('요청했어요. 2~4분 안에 올라가요');
     $('#promoStat').textContent = '⏳ 올리는 중... (2~4분 걸려요, 자동으로 새로고침해요)';
     clearTimeout(loadPromo.t); loadPromo.t = setTimeout(loadPromo, 15000);
