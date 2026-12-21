@@ -55,6 +55,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .timer.mini .flip i{width:22px;height:30px;font-size:18px;line-height:30px;border-radius:6px}
 .timer.mini .flip s{font-size:14px;margin:0 1px}
 .timer.mini .bar{height:3px;margin-top:8px}
+.duo .note{font-size:11px;padding:7px 12px;margin:8px 0;line-height:1.45}
 .note{font-size:12.5px;color:var(--sub);border:1px solid var(--line);border-radius:16px;padding:11px 14px;margin:12px 0}
 
 /* 메뉴 4칸 */
@@ -78,7 +79,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .search input::placeholder{color:var(--sub);font-weight:500}
 
 /* 대주제 */
-.groups{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
+.groups{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:2px -16px 8px;padding:0 16px 2px;scrollbar-width:none}.groups::-webkit-scrollbar{display:none}.groups button{flex:none}
 .groups button{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:5px 11px 5px 8px;display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800;white-space:nowrap}
 .groups button span{font-size:15px;line-height:1}
 .groups button em{font-style:normal;font-size:11px;color:var(--sub);font-weight:600}
@@ -150,7 +151,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* 아래 메뉴 */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.06);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-.tabbar div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabbar div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;font-size:12px;font-weight:800;color:var(--sub)}
 .tabbar button span{font-size:21px;line-height:1.2;filter:grayscale(1);opacity:.7}
 .tabbar button.on{color:var(--r)}
@@ -192,19 +193,13 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:24px 0 0}
 
   <div class="duo">
   <section class="timer mini">
-    <div class="t"><span class="tag">골드박스</span>아침 7시 교체까지<div class="flip" id="flip"></div></div>
+    <div class="t"><span class="tag">골드박스</span><span style="white-space:nowrap">7시 교체</span><div class="flip" id="flip"></div></div>
     <div class="bar"><div id="bar" style="width:0"></div></div>
   </section>
 
   <div class="note">ⓘ 이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다. 가격과 할인은 시점에 따라 달라질 수 있으니 쿠팡에서 확인해주세요.</div>
   </div>
 
-  <nav class="menu" id="menu">
-    <button data-v="deal"><span class="ic">🔥</span><b>오늘의 특가</b><small>로켓배송</small></button>
-    <button data-v="low"><span class="ic">📉</span><b>가격 내림</b><small>지금이 최저</small></button>
-    <button data-v="end"><span class="ic">⏰</span><b>마감임박</b><small>골드박스</small></button>
-    <button data-v="pick" class="pk"><span class="ic">⭐</span><b>아빠 PICK</b><small>영상 속 상품</small></button>
-  </nav>
 
 
   <main id="view"><p class="empty">불러오는 중...</p></main>
@@ -213,10 +208,11 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:24px 0 0}
 </div>
 
 <nav class="tabbar"><div id="tabbar">
-  <button data-v="deal"><span>🔥</span>특가상품</button>
-  <button data-v="pick"><span>⭐</span>서운아빠 PICK</button>
-  <button data-v="cat"><span>🗂️</span>카테고리</button>
-  <button data-v="fav"><span>🤍</span>찜한상품</button>
+  <button data-v="deal"><span>🔥</span>오늘 특가</button>
+  <button data-v="low"><span>📉</span>가격 내림</button>
+  <button data-v="end"><span>⏰</span>마감임박</button>
+  <button data-v="pick"><span>⭐</span>아빠 PICK</button>
+  <button data-v="fav"><span>🤍</span>찜</button>
 </div></nav>
 
 <script>
@@ -354,7 +350,6 @@ function board(title, line, list) {
 
 // ---------- 화면 ----------
 function render() {
-  document.querySelectorAll('#menu button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.v === view || (view === 'cat' && b.dataset.v === 'cat')));
   const el = $('#view');
   if (query) return renderSearch(el);
@@ -407,8 +402,7 @@ function renderSearch(el) {
 }
 
 // ---------- 이벤트 ----------
-function go(v) { if (v === 'low') sort = 'drop'; else if (view === 'low') sort = 'rec'; view = v; query = ''; $('#q').value = ''; shown = 40; render(); if (v !== 'cat') $('#menu').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
-$('#menu').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
+function go(v) { if (v === 'low') sort = 'drop'; else if (view === 'low') sort = 'rec'; view = v; query = ''; $('#q').value = ''; shown = 40; render(); if (v !== 'cat') $('#view').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
 $('#tabbar').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
 $('#home').onclick = e => { e.preventDefault(); group = '전체'; sub = '전체'; go('deal'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 $('#q').addEventListener('input', e => { query = e.target.value; render(); });
