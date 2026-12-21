@@ -47,6 +47,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bar{height:5px;border-radius:5px;background:var(--line);overflow:hidden}
 .bar div{height:100%;background:var(--r);border-radius:5px}
 
+.search.top{margin:0 0 10px}
+.timer.mini{padding:10px 14px 9px}
+.timer.mini .t{font-size:13.5px;justify-content:space-between;gap:6px}
+.timer.mini .t .tag{flex:none}
+.timer.mini .flip{margin:0 0 0 auto;gap:2px}
+.timer.mini .flip i{width:22px;height:30px;font-size:18px;line-height:30px;border-radius:6px}
+.timer.mini .flip s{font-size:14px;margin:0 1px}
+.timer.mini .bar{height:3px;margin-top:8px}
 .note{font-size:12.5px;color:var(--sub);border:1px solid var(--line);border-radius:16px;padding:11px 14px;margin:12px 0}
 
 /* 메뉴 4칸 */
@@ -110,9 +118,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pc .pr{font-size:17px;font-weight:900;letter-spacing:-.3px}
 .pc .pr em{font-style:normal;color:var(--r);margin-right:4px}
 .pc .pr del{font-size:11.5px;color:var(--sub);font-weight:500;margin-left:3px}
+.pc .was{font-size:11.5px;color:var(--sub);font-weight:600;line-height:1.2}.pc .was del{margin-left:2px}
+.pc .buy{margin-top:6px;display:block;text-align:center;background:var(--r);color:#fff;border-radius:10px;padding:7px 0;font-size:13px;font-weight:800}
 .pc .low{font-size:12px;font-weight:800;color:#2A7DE1}
 .pc .spark{display:block;width:100%;height:26px;margin-top:2px}
 .more{display:block;width:100%;margin-top:12px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;font-weight:800}
+.board .upd2{font-size:12px!important;opacity:.85;margin-top:6px!important}
 .upd{font-size:11.5px;color:var(--sub);text-align:center;margin:8px 0 0}
 
 /* PICK 목록 */
@@ -177,10 +188,11 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:24px 0 0}
     <div class="visit" id="visit" hidden></div>
   </div>
 
+  <div class="search top"><label>🔍<input id="q" type="search" placeholder="상품 이름이나 영상 속 번호(예: 75)로 찾아보세요" autocomplete="off"></label></div>
+
   <div class="duo">
-  <section class="timer">
-    <div class="t"><span class="tag">쿠팡</span>골드박스 아침 7시에 바뀌어요</div>
-    <div class="flip" id="flip"></div>
+  <section class="timer mini">
+    <div class="t"><span class="tag">골드박스</span>아침 7시 교체까지<div class="flip" id="flip"></div></div>
     <div class="bar"><div id="bar" style="width:0"></div></div>
   </section>
 
@@ -194,7 +206,6 @@ footer{text-align:center;font-size:12px;color:var(--sub);padding:24px 0 0}
     <button data-v="pick" class="pk"><span class="ic">⭐</span><b>아빠 PICK</b><small>영상 속 상품</small></button>
   </nav>
 
-  <div class="search"><label>🔍<input id="q" type="search" placeholder="상품 이름이나 영상 속 번호로 찾아보세요" autocomplete="off"></label></div>
 
   <main id="view"><p class="empty">불러오는 중...</p></main>
   <footer><div class="theme" id="theme"><button data-t="auto" aria-label="자동" title="자동">◐ 자동</button><button data-t="light" aria-label="라이트" title="라이트">☀ 라이트</button><button data-t="dark" aria-label="다크" title="다크">☾ 다크</button></div>
@@ -238,7 +249,8 @@ const PAST_TOTAL = 170; // 직접 세기 전까지 GoatCounter에 기록된 누�
     if (total == null) return;
     const el = document.getElementById('visit');
     el.innerHTML = `👀 오늘 <b>${(day || 0).toLocaleString()}</b>명<br>누적 <b>${(total + PAST_TOTAL).toLocaleString()}</b>명`;
-    el.hidden = false;
+    // 화면에는 숨김 (작은 숫자는 오히려 신뢰를 떨어뜨림). 숫자는 계속 기록됨.
+    el.hidden = true;
   } catch {}
 })();
 
@@ -291,6 +303,13 @@ function spark(h) {
 }
 
 // ---------- 카드 ----------
+// 할인율: 쿠팡 원가가 없으면 최근 기록 중 최고가 대비로 계산 (표시도 "최근 최고가"로 정직하게)
+function ref(x) {
+  if (x.o && x.o > x.p) return { o: x.o, r: x.r || Math.round((x.o - x.p) / x.o * 100), lab: '' };
+  const mx = x.h && x.h.length > 1 ? Math.max(...x.h) : 0;
+  if (mx > x.p) { const r = Math.round((mx - x.p) / mx * 100); if (r >= 1) return { o: mx, r, lab: '최근 최고' }; }
+  return { o: 0, r: 0, lab: '' };
+}
 function dealCard(x) {
   const badges = [x.gb ? '<span class="gb">골드박스</span>' : '', x.low ? '<span>30일 최저가</span>' : ''].join('');
   const sub = x.low ? '<div class="low">지금 30일 내 최저가 ↓</div>' : x.dn ? `<div class="low">지난번보다 ${won(x.dn)} ↓</div>` : '';
@@ -298,7 +317,7 @@ function dealCard(x) {
     <div class="im"><img src="${esc(x.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"><div class="bd">${badges}</div>
     <button class="fav ${favs['d' + x.id] ? 'on' : ''}" data-fav="d${esc(x.id)}" aria-label="찜하기">${favs['d' + x.id] ? '♥' : '♡'}</button></div>
     <div class="tx"><div class="nm">${esc(x.n)}</div>
-    <div class="pr">${x.r ? `<em>${esc(x.r)}%</em>` : ''}${won(x.p)}${x.o ? `<del>${won(x.o)}</del>` : ''}</div>${sub}${spark(x.h)}</div></a>`;
+    ${(() => { const f = ref(x); return f.o ? `<div class="was">${f.lab ? f.lab + ' ' : ''}<del>${won(f.o)}</del></div><div class="pr"><em>${f.r}%</em>${won(x.p)}</div>` : `<div class="pr">${won(x.p)}</div>`; })()}${sub}${spark(x.h)}<span class="buy">쿠팡에서 보기 →</span></div></a>`;
 }
 function pickItem(x) {
   return `<a class="item" id="n${esc(x.no)}" href="${esc(x.link)}" target="_blank" rel="noopener sponsored" data-goatcounter-click="pick-${esc(x.no)}" data-goatcounter-title="${esc(x.no)}번 ${esc(x.name)}">
@@ -319,7 +338,7 @@ function pickPrice(x) {
 const SORTS = [['rec', '추천순'], ['rate', '할인율순'], ['low', '낮은가격순'], ['drop', '많이 내린순']];
 function sorted(list) {
   const a = [...list];
-  if (sort === 'rate') a.sort((x, y) => (y.r || 0) - (x.r || 0));
+  if (sort === 'rate') a.sort((x, y) => ref(y).r - ref(x).r);
   else if (sort === 'low') a.sort((x, y) => (x.p || 9e9) - (y.p || 9e9));
   else if (sort === 'drop') a.sort((x, y) => (y.dn || 0) - (x.dn || 0) || (y.low || 0) - (x.low || 0) || ((y.o || y.p) - y.p) - ((x.o || x.p) - x.p));
   else a.sort((x, y) => (y.gb || 0) - (x.gb || 0) || (y.low || 0) - (x.low || 0) || (x.rk || 99) - (y.rk || 99));
@@ -327,10 +346,10 @@ function sorted(list) {
 }
 function board(title, line, list) {
   const more = list.length > shown ? `<button class="more" id="more">더 보기 (${list.length - shown}개 남음)</button>` : '';
-  return `<section class="board"><div class="top"><div><h2>${title}</h2><p>${line}</p></div><span class="cnt">📦 ${list.length.toLocaleString()}개</span></div>
+  return `<section class="board"><div class="top"><div><h2>${title}</h2><p>${line}</p>${dealsMeta.updatedAt ? `<p class="upd2">🕒 가격 확인 ${esc(dealsMeta.updatedAt.slice(5).replace('-', '/'))}</p>` : ''}</div><span class="cnt">📦 ${list.length.toLocaleString()}개</span></div>
     <div class="sorts" id="sorts">${SORTS.map(([k, t]) => `<button data-s="${k}" class="${sort === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
     <div class="gridbox">${list.length ? `<div class="grid">${sorted(list).slice(0, shown).map(dealCard).join('')}</div>${more}` : '<p class="empty" style="background:var(--card);border-radius:18px">조건에 맞는 상품이 없어요</p>'}</div>
-    ${dealsMeta.updatedAt ? `<p class="upd">가격 업데이트 ${esc(dealsMeta.updatedAt)}</p>` : ''}`;
+`;
 }
 
 // ---------- 화면 ----------
@@ -384,7 +403,7 @@ function renderSearch(el) {
   const d = num ? [] : deals.filter(x => has(x.n) || has(x.c));
   el.innerHTML = (p.length ? `<div class="sec">⭐ 서운아빠 PICK ${p.length}개</div>${p.map(pickItem).join('')}` : '')
     + (d.length ? `<div class="sec">🔥 특가 상품 ${d.length}개</div><div class="grid">${sorted(d).slice(0, 60).map(dealCard).join('')}</div>` : '')
-    + (!p.length && !d.length ? `<p class="empty">"${esc(q)}" ${num ? '번 ' : ''}상품이 없어요</p>` : '');
+    + (!p.length && !d.length ? `<p class="empty">"${esc(q)}" ${num ? '번 ' : ''}상품이 없어요<br><small>아빠 PICK과 오늘 특가 ${deals.length}개 안에서 찾았어요. 특가는 하루 3번 바뀌어요.</small></p>` : '');
 }
 
 // ---------- 이벤트 ----------
