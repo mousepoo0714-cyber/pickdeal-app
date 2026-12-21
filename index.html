@@ -124,7 +124,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pc .low{font-size:12px;font-weight:800;color:#2A7DE1}
 .pc .spark{display:block;width:100%;height:26px;margin-top:2px}
 .more{display:block;width:100%;margin-top:12px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;font-weight:800}
-.board .upd2{font-size:12px!important;opacity:.85;margin-top:6px!important}
+.board .upd2{font-size:12px;opacity:.85;font-weight:700;margin-left:4px;white-space:nowrap}
+.board p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.board .top{align-items:center}.board .top>div{min-width:0;flex:1}
 .upd{font-size:11.5px;color:var(--sub);text-align:center;margin:8px 0 0}
 
 /* PICK 목록 */
@@ -342,7 +344,7 @@ function sorted(list) {
 }
 function board(title, line, list) {
   const more = list.length > shown ? `<button class="more" id="more">더 보기 (${list.length - shown}개 남음)</button>` : '';
-  return `<section class="board"><div class="top"><div><h2>${title}</h2><p>${line}</p>${dealsMeta.updatedAt ? `<p class="upd2">🕒 가격 확인 ${esc(dealsMeta.updatedAt.slice(5).replace('-', '/'))}</p>` : ''}</div><span class="cnt">📦 ${list.length.toLocaleString()}개</span></div>
+  return `<section class="board"><div class="top"><div><h2>${title}</h2><p>${line}${dealsMeta.updatedAt ? ` <span class="upd2">🕒 ${esc(dealsMeta.updatedAt.slice(11, 16))} 갱신</span>` : ''}</p></div><span class="cnt">📦 ${list.length.toLocaleString()}개</span></div>
     <div class="sorts" id="sorts">${SORTS.map(([k, t]) => `<button data-s="${k}" class="${sort === k ? 'on' : ''}">${t}</button>`).join('')}</div></section>
     <div class="gridbox">${list.length ? `<div class="grid">${sorted(list).slice(0, shown).map(dealCard).join('')}</div>${more}` : '<p class="empty" style="background:var(--card);border-radius:18px">조건에 맞는 상품이 없어요</p>'}</div>
 `;
@@ -363,7 +365,7 @@ function render() {
     if (sub !== '전체') list = list.filter(x => x.c === sub);
     el.innerHTML = `<div class="groups" id="groups">${gl.map(([g, n]) => `<button data-g="${esc(g)}" class="${group === g ? 'on' : ''}"><span>${ICON[g] || '📦'}</span>${esc(g)}<em>${n}</em></button>`).join('')}</div>
       ${cats.length > 1 ? `<div class="subs" id="subs">${['전체', ...cats].map(c => `<button class="chip ${sub === c ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
-      ${board(group === '전체' ? '오늘의 특가' : esc(group) + (sub !== '전체' ? ' ' + esc(sub) : '') + ' 특가', '로켓배송 상품만 <br>아빠가 하루 3번 모아요', list)}`;
+      ${board(group === '전체' ? '오늘의 특가' : esc(group) + (sub !== '전체' ? ' ' + esc(sub) : '') + ' 특가', '로켓배송만 하루 3번', list)}`;
     if (view === 'cat') { view = 'deal'; $('#groups').scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }
   } else if (view === 'low') {
     const lows = deals.filter(x => x.low || x.dn || x.r);
@@ -371,7 +373,7 @@ function render() {
     el.innerHTML = board('가격 내림', line, lows);
   } else if (view === 'end') {
     const h = tickTimer();
-    el.innerHTML = board('마감임박 골드박스', `${h}시간 뒤 아침 7시에 <br>새 상품으로 바뀌어요`, deals.filter(x => x.gb));
+    el.innerHTML = board('마감임박 골드박스', `${h}시간 뒤 7시에 새 상품으로 바뀌어요`, deals.filter(x => x.gb));
   } else if (view === 'pick') {
     el.innerHTML = `<section class="pickhead"><h2>⭐ 서운아빠 PICK</h2><p>영상에서 본 번호를 찾아 눌러주세요 👇</p></section><div style="height:12px"></div>`
       + (picks.length ? picks.map(pickItem).join('') : '<p class="empty">아직 상품이 없어요</p>');
