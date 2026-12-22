@@ -399,7 +399,7 @@ function render() {
     el.innerHTML = board('마감임박 골드박스', `${h}시간 뒤 7시에 새 상품으로 바뀌어요`, deals.filter(x => x.gb));
   } else if (view === 'pick') {
     el.innerHTML = `<section class="pickhead"><h2>⭐ 서운아빠 PICK</h2><p>영상에서 본 번호를 찾아 눌러주세요 👇</p></section><div style="height:12px"></div>`
-      + (picks.length ? picks.map(pickItem).join('') : '<p class="empty">아직 상품이 없어요</p>');
+      + (picks.length ? [...picks].sort((a, b) => (Number(b.no) || 0) - (Number(a.no) || 0)).map(pickItem).join('') : '<p class="empty">아직 상품이 없어요</p>');
   } else if (view === 'fav') {
     const list = Object.values(favs);
     const d = list.filter(x => x.kind === 'd').map(x => { const now = deals.find(y => y.id === x.id); return now ? { ...now, favDrop: favDrop(x) } : { ...x.item, gone: true }; });
