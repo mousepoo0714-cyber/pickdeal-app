@@ -127,6 +127,7 @@ a.btn{text-decoration:none}
   </section>
 
   <section id="tab-hist" class="hide">
+    <div class="card" id="visitCard"><div style="font-weight:700">👀 pickdeal.cloud 방문자</div><div id="visitBox" class="meta">불러오는 중...</div></div>
     <div id="histList"></div>
   </section>
 
@@ -596,7 +597,28 @@ $('#ruleBtn').onclick = async () => {
 };
 
 // ---------- 기록 ----------
+// ---------- 방문자 (사이트 카운터, 같은 폰은 하루 1번만 셈) ----------
+async function loadVisits() {
+  const B = 'https://abacus.jasoncameron.dev/get/pickdeal.cloud/', PAST = 170;
+  const get = k => fetch(B + k, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => j?.value ?? 0).catch(() => null);
+  const days = [...Array(14).keys()].map(i => { const d = new Date(Date.now() + 9 * 3600e3 - i * 864e5); return d.toISOString().slice(0, 10); });
+  const [total, ...vals] = await Promise.all([get('total'), ...days.map(d => get('d' + d.replace(/-/g, '')))]);
+  if (total == null) { $('#visitBox').textContent = '카운터에 연결이 안 돼요'; return; }
+  const v = vals.map(x => x || 0), w1 = v.slice(0, 7).reduce((a, b) => a + b, 0), w0 = v.slice(7).reduce((a, b) => a + b, 0);
+  const mx = Math.max(1, ...v.slice(0, 7));
+  const diff = w0 ? Math.round((w1 - w0) / w0 * 100) : 0;
+  $('#visitBox').innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0;text-align:center">
+      ${[['오늘', v[0]], ['어제', v[1]], ['최근 7일', w1], ['누적', total + PAST]].map(([k, n]) => `<div style="background:var(--bg);border-radius:12px;padding:8px 2px"><div style="font-size:12px">${k}</div><div style="font-size:20px;font-weight:900;color:var(--tx)">${n.toLocaleString()}</div></div>`).join('')}
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:4px">
+      ${v.slice(0, 7).reverse().map((n, i) => { const d = days[6 - i]; return `<div style="flex:1;text-align:center;font-size:11px"><div style="font-weight:800">${n}</div><div style="height:${Math.round(n / mx * 60) + 2}px;background:${i === 6 ? '#E8423F' : '#FFC93C'};border-radius:6px 6px 0 0"></div><div>${d.slice(5).replace('-', '/')}</div></div>`; }).join('')}
+    </div>
+    <p class="meta" style="margin:8px 0 0">지난주보다 ${w0 ? (diff >= 0 ? `<b style="color:#1a8f3c">${diff}% 늘었어요</b>` : `<b style="color:#E8423F">${-diff}% 줄었어요</b>`) : '비교할 기록이 아직 없어요'} (지난 7일 ${w0}명)</p>`;
+}
+
 async function loadHist() {
+  loadVisits();
   $('#histList').innerHTML = '<p class="empty">불러오는 중...</p>';
   try {
     const h = await getJson('data/history.json', { posted: [] });
