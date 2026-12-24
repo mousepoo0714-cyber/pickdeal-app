@@ -621,13 +621,19 @@ async function loadHist() {
   loadVisits();
   $('#histList').innerHTML = '<p class="empty">불러오는 중...</p>';
   try {
-    const h = await getJson('data/history.json', { posted: [] });
+    const [h, pr] = await Promise.all([getJson('data/history.json', { posted: [] }), getJson('data/promo.json', {}).catch(() => ({}))]);
+    // 홍보글(상품 1개, 골드박스)도 같은 목록에 시간순으로
+    const PM = { one: '📣 홍보글', 'gb-am': '☀️ 골드박스 아침', 'gb-pm': '🌙 골드박스 마감' };
+    const promos = (pr.history || []).map(x => ({ postedKst: x.at, name: `${x.no ? x.no + '번 ' : ''}${x.name}`, head: x.head, image: x.image, threadsUrl: x.url, instaUrl: x.insta,
+      promo: PM[x.mode || 'one'] || '📣 홍보글', link: (x.links || [])[0] || '', link2: (x.links || [])[1] || '', link3: (x.links || [])[2] || '' }));
+    h.posted = [...h.posted, ...promos].sort((a, b) => String(b.postedKst || '').localeCompare(String(a.postedKst || '')));
     histItems = h.posted.slice(0, 100);
     $('#histList').innerHTML = h.posted.length ? histItems.map((x, k) => `<div class="card hist">
       <img src="${esc(x.image)}" alt="" referrerpolicy="no-referrer">
       <div style="min-width:0"><div class="meta" style="margin:0">${esc(x.postedKst)}</div>
-      <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.name)}</div>
-      ${x.manual ? '<span class="badge">직접 올림</span>' : ''}${x.link ? `<button class="cp" data-h="link" data-k="${k}" style="margin:0 10px 0 0">스토리 링크 복사</button>` : ''}${x.threadsUrl ? `<a href="${esc(x.threadsUrl)}" target="_blank" rel="noopener">스레드</a>` : ''}${x.instaUrl ? `<a href="${esc(x.instaUrl)}" target="_blank" rel="noopener">인스타</a>` : ''}${x.ytUrl ? `<a href="${esc(x.ytUrl)}" target="_blank" rel="noopener">유튜브 ${x.ytAt ? fmt(x.ytAt) + ' 공개' : ''}</a>` : ''}
+      <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x.promo ? `<b style="color:#e8423f">${x.promo}</b> ` : ''}${esc(x.name)}</div>
+      ${x.head ? `<div class="meta" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.head)}</div>` : ''}
+      ${x.manual ? '<span class="badge">직접 올림</span>' : ''}${['link', 'link2', 'link3'].filter(f => x[f]).map((f, j, a) => `<button class="cp" data-h="${f}" data-k="${k}" style="margin:0 10px 0 0">스토리 링크${a.length > 1 ? ' ' + (j + 1) : ''} 복사</button>`).join('')}${x.threadsUrl ? `<a href="${esc(x.threadsUrl)}" target="_blank" rel="noopener">스레드</a>` : ''}${x.instaUrl ? `<a href="${esc(x.instaUrl)}" target="_blank" rel="noopener">인스타</a>` : ''}${x.ytUrl ? `<a href="${esc(x.ytUrl)}" target="_blank" rel="noopener">유튜브 ${x.ytAt ? fmt(x.ytAt) + ' 공개' : ''}</a>` : ''}
       ${!x.ytVideo && x.youtubeTitle ? `<div class="row" style="margin-top:6px"><button class="cp" data-h="youtubeTitle" data-k="${k}">유튜브 제목</button><button class="cp" data-h="youtube" data-k="${k}">설명</button>${x.youtubePin ? `<button class="cp" data-h="youtubePin" data-k="${k}">고정 댓글</button>` : ''}</div>` : ''}
       ${x.ytVideo ? `<div class="row" style="margin-top:6px"><a class="cp" href="${esc(x.ytVideo)}" download="youtube.mp4" style="text-decoration:none">유튜브 영상 저장</a><button class="cp" data-h="youtubeTitle" data-k="${k}">유튜브 제목</button><button class="cp" data-h="youtube" data-k="${k}">설명</button></div>` : ''}
       ${x.blog ? `<div class="row" style="margin-top:6px"><button class="cp" data-h="blogTitle" data-k="${k}">블로그 제목</button><button class="cp" data-h="blog" data-k="${k}">본문</button><button class="cp" data-h="blogTags" data-k="${k}">태그</button>${x.blogImg ? `<a class="cp" href="${esc(x.blogImg)}" download="blog.png" style="text-decoration:none">사진 저장</a>` : ''}</div>` : ''}</div></div>`).join('')
@@ -638,7 +644,7 @@ async function loadHist() {
 let histItems = [];
 $('#histList').addEventListener('click', e => {
   const b = e.target.closest('[data-h]'); if (!b) return;
-  copyText(histItems[+b.dataset.k]?.[b.dataset.h] || '', b.dataset.h === 'link' ? '스토리 링크' : NAMES[b.dataset.h]);
+  copyText(histItems[+b.dataset.k]?.[b.dataset.h] || '', b.dataset.h.startsWith('link') ? '스토리 링크' : NAMES[b.dataset.h]);
 });
 
 // ---------- 홍보글 (완전 수동) ----------
