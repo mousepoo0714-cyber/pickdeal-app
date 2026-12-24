@@ -44,7 +44,7 @@ label.l{display:flex;justify-content:space-between;font-size:12px;color:var(--su
 .btn.w{width:100%;padding:14px;font-size:16px}.btn:disabled{opacity:.5}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row .btn{flex:1 1 28%}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;border:0;background:none;padding:14px 0;font:600 14px inherit;color:var(--sub)}
+nav button{flex:1;border:0;background:none;padding:14px 0;font:600 13.5px inherit;color:var(--sub);letter-spacing:-.3px}
 nav button.on{color:var(--n)}@media (prefers-color-scheme:dark){nav button.on{color:var(--y)}}
 /* 검토 */
 .dhead{display:flex;gap:10px;align-items:center}
@@ -126,6 +126,23 @@ a.btn{text-decoration:none}
     <div class="card"><div style="font-weight:700;margin-bottom:6px">올린 홍보글 <span class="meta" id="promoCnt"></span></div><div id="promoList"></div></div>
   </section>
 
+  <section id="tab-reply" class="hide">
+    <div class="card">
+      <div style="font-weight:700;font-size:16px">💬 직접 다는 답글 도우미</div>
+      <p class="meta" style="margin:4px 0 0">자동으로 달지 않아요. 키워드로 스레드 글을 찾아보고, 도움 될 만한 글에만 <b>직접</b> 답글을 달아요. 링크나 홍보 없이 정보만 주면 프로필로 자연스럽게 와요.</p>
+      <div style="font-weight:700;margin:12px 0 6px">1. 키워드로 글 찾기 <span class="meta">(누르면 스레드 검색이 열려요)</span></div>
+      <div id="kwList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      <div class="row" style="margin-top:8px"><input id="kwNew" placeholder="키워드 추가 (예: 기저귀 추천)" style="flex:1"><button class="btn" id="kwAdd" style="flex:none;padding:0 14px">추가</button></div>
+      <div style="font-weight:700;margin:14px 0 6px">2. 답글 달 글 붙여넣기</div>
+      <textarea id="rpText" rows="5" placeholder="스레드에서 글 내용을 길게 눌러 복사한 뒤 여기에 붙여넣기"></textarea>
+      <input id="rpMemo" placeholder="(선택) 하고 싶은 말 메모, 예: 개당 가격 비교 알려주고 싶음" style="margin-top:6px">
+      <button class="btn y w" id="rpGo" style="margin-top:8px">✍️ 답글 초안 3개 만들기</button>
+      <p class="meta" id="rpStat" style="margin:6px 0 0"></p>
+      <p class="meta" style="margin:8px 0 0">💡 하루 5~10개 정도만, 같은 문장 반복 없이. 답글에 링크는 넣지 마세요.</p>
+    </div>
+    <div id="rpList"></div>
+  </section>
+
   <section id="tab-hist" class="hide">
     <div class="card" id="visitCard"><div style="font-weight:700">👀 pickdeal.cloud 방문자</div><div id="visitBox" class="meta">불러오는 중...</div></div>
     <div id="histList"></div>
@@ -155,6 +172,7 @@ a.btn{text-decoration:none}
   <button data-tab="promo">홍보</button>
   <button data-tab="review">검토 <span id="revCnt"></span></button>
   <button data-tab="hist">기록</button>
+  <button data-tab="reply">댓글</button>
 </nav>
 <div class="toast" id="toast"></div>
 
@@ -244,17 +262,18 @@ const dispatch = wf => api(`actions/workflows/${wf}/dispatches`, { method: 'POST
 let tab = 'cand';
 function show(t) {
   tab = t;
-  ['cand', 'rule', 'promo', 'review', 'hist', 'set'].forEach(n => $('#tab-' + n).classList.toggle('hide', n !== t));
+  ['cand', 'rule', 'promo', 'review', 'hist', 'reply', 'set'].forEach(n => $('#tab-' + n).classList.toggle('hide', n !== t));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $('#candBar').classList.toggle('hide', t !== 'cand');
   if (t === 'cand' && !cand) loadCand();
   if (t === 'review') loadDrafts();
   if (t === 'hist') loadHist();
+  if (t === 'reply') loadReplies();
   if (t === 'rule') loadRules();
   if (t === 'promo') loadPromo();
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.tab));
-$('#reloadBtn').onclick = () => { if (tab === 'promo') loadPromo(); else if (tab === 'rule') loadRules(); else if (tab === 'cand') loadCand(); else if (tab === 'review') loadDrafts(); else if (tab === 'hist') loadHist(); };
+$('#reloadBtn').onclick = () => { if (tab === 'reply') loadReplies(); else if (tab === 'promo') loadPromo(); else if (tab === 'rule') loadRules(); else if (tab === 'cand') loadCand(); else if (tab === 'review') loadDrafts(); else if (tab === 'hist') loadHist(); };
 $('#setBtn').onclick = () => { const u = new URL('./', location.href).href; $('#picksLink').href = u; $('#picksLink').textContent = u; const c = cfg(); $('#cOwner').value = c.owner; $('#cRepo').value = c.repo; $('#cToken').value = c.token; show('set'); };
 $('#saveBtn').onclick = () => {
   store.set('owner', $('#cOwner').value.trim()); store.set('repo', $('#cRepo').value.trim()); store.set('token', $('#cToken').value.trim());
@@ -597,6 +616,48 @@ $('#ruleBtn').onclick = async () => {
 };
 
 // ---------- 기록 ----------
+// ---------- 댓글 탭 (직접 다는 답글 도우미) ----------
+const KW_DEFAULT = ['장터', '육아템 추천', '살림템 추천', '생필품 추천', '쿠팡 추천', '핫팩 추천', '기저귀 추천', '자취템'];
+const kwGet = () => { try { return JSON.parse(localStorage.getItem('pd-kw')) || KW_DEFAULT; } catch { return KW_DEFAULT; } };
+const kwSet = a => { try { localStorage.setItem('pd-kw', JSON.stringify(a)); } catch {} };
+function renderKw() {
+  $('#kwList').innerHTML = kwGet().map((k, i) => `<span style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:20px;background:var(--card)"><a href="https://www.threads.com/search?q=${encodeURIComponent(k)}&serp_type=default&filter=recent" target="_blank" rel="noopener" style="padding:6px 4px 6px 12px;font-weight:700;text-decoration:none;color:var(--tx)">🔍 ${esc(k)}</a><button data-kwdel="${i}" style="border:0;background:none;color:var(--sub);padding:6px 10px 6px 4px">✕</button></span>`).join('');
+}
+$('#kwList').addEventListener('click', e => { const b = e.target.closest('[data-kwdel]'); if (b) { const a = kwGet(); a.splice(+b.dataset.kwdel, 1); kwSet(a); renderKw(); } });
+$('#kwAdd').onclick = () => { const v = $('#kwNew').value.trim(); if (!v) return; const a = kwGet(); if (!a.includes(v)) a.push(v); kwSet(a); $('#kwNew').value = ''; renderKw(); };
+let rpWait = null;
+async function loadReplies() {
+  renderKw();
+  try {
+    const st = await getJson('data/replies.json', { items: [] });
+    const items = st.items || [];
+    if (rpWait && items.some(x => x.id === rpWait.id)) { rpWait = null; $('#rpStat').textContent = '✅ 초안이 나왔어요'; $('#rpGo').disabled = false; }
+    $('#rpList').innerHTML = items.slice(0, 20).map(x => `<div class="card">
+      <div class="meta" style="margin:0">${esc(x.at)}</div>
+      <div style="font-size:13px;color:var(--sub);white-space:pre-wrap;max-height:4.5em;overflow:hidden">${esc(x.text)}</div>
+      ${x.error ? `<p class="meta">⚠️ ${esc(x.error)}</p>` : x.skip ? `<p class="meta">🙅 이 글은 답글을 추천하지 않아요: ${esc(x.reason)}</p>`
+        : (x.drafts || []).map(t => `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;background:var(--bg);border-radius:12px;padding:10px"><div style="flex:1;font-size:14.5px;white-space:pre-wrap">${esc(t)}</div><button class="cp" data-rp="${esc(t)}">복사</button></div>`).join('')}
+    </div>`).join('');
+    clearTimeout(loadReplies.t);
+    if (rpWait && tab === 'reply' && Date.now() < rpWait.until) loadReplies.t = setTimeout(loadReplies, 10000);
+    else if (rpWait) { rpWait = null; $('#rpGo').disabled = false; $('#rpStat').textContent = '시간이 좀 걸리네요. 잠시 뒤 새로고침해 주세요'; }
+  } catch (e) { $('#rpList').innerHTML = `<p class="empty">${esc(e.message)}</p>`; }
+}
+$('#rpList').addEventListener('click', e => { const b = e.target.closest('[data-rp]'); if (b) copyText(b.dataset.rp, '답글'); });
+$('#rpGo').onclick = async () => {
+  const text = $('#rpText').value.trim();
+  if (text.length < 5) return toast('답글 달 글을 붙여넣어 주세요');
+  const id = Date.now().toString(36);
+  $('#rpGo').disabled = true;
+  try {
+    await putJson(`data/requests/${Date.now()}-reply.json`, { reply: { id, text, memo: $('#rpMemo').value.trim() } }, '답글 초안 요청');
+    rpWait = { id, until: Date.now() + 6 * 60e3 };
+    $('#rpText').value = ''; $('#rpMemo').value = '';
+    $('#rpStat').textContent = '⏳ 만드는 중... (1~2분, 자동으로 새로고침해요)';
+    clearTimeout(loadReplies.t); loadReplies.t = setTimeout(loadReplies, 15000);
+  } catch (e) { toast(e.message); $('#rpGo').disabled = false; }
+};
+
 // ---------- 방문자 (사이트 카운터, 같은 폰은 하루 1번만 셈) ----------
 async function loadVisits() {
   const B = 'https://abacus.jasoncameron.dev/get/pickdeal.cloud/', PAST = 170;
