@@ -49,5 +49,23 @@ if (process.argv[1] && process.argv[1].endsWith('pick-page.mjs')) {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), pickPageHtml(x));
   }
-  console.log(picks.length, '개 페이지');
+  fs.writeFileSync(path.join(root, 'rss.xml'), rssXml(picks));
+  console.log(picks.length, '개 페이지 + rss.xml');
+}
+
+// 네이버 서치어드바이저 RSS 제출용 (최근 상품 50개)
+export function rssXml(items) {
+  const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+  const w = n => Number(n).toLocaleString('ko-KR') + '원';
+  const list = [...items].sort((a, b) => (Number(b.no) || 0) - (Number(a.no) || 0)).slice(0, 50);
+  const date = d => new Date(`${String(d || '').slice(0, 10) || '2026-12-01'}T09:00:00+09:00`).toUTCString();
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>서운아빠 PICK DEAL - 쿠팡 로켓배송 특가</title>
+<link>https://pickdeal.cloud/</link>
+<description>아빠가 매일 모으는 쿠팡 로켓배송 특가와 골드박스, 가격 내림 상품</description>
+<language>ko</language>
+${list.map(x => `<item><title>${e(`${x.name}${x.price ? ` 가격 약 ${w(x.price)}` : ''}`)}</title><link>https://pickdeal.cloud/p/${x.no}/</link><guid>https://pickdeal.cloud/p/${x.no}/</guid><description>${e(x.line || '서운아빠가 고른 로켓배송 상품')}</description><pubDate>${date(x.date)}</pubDate></item>`).join('\n')}
+</channel></rss>
+`;
 }
