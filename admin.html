@@ -220,7 +220,7 @@ async function addPick(d) {
 }
 function pickPageHtml(x) {
   const won = n => Number(n).toLocaleString('ko-KR') + '원';
-  const title = `${x.no}번 ${x.name}${x.price ? ` 약 ${won(x.price)}` : ''} | 서운아빠 PICK`;
+  const title = `${x.name}${x.price ? ` 가격 약 ${won(x.price)}` : ''} | 서운아빠 PICK ${x.no}번`; // 검색어(상품명)를 제목 맨 앞에
   const desc = `${x.line || '서운아빠가 고른 로켓배송 상품'}. 가격은 바뀔 수 있어요. (쿠팡 파트너스 활동으로 수수료를 받을 수 있어요)`;
   const img = x.image || 'https://pickdeal.cloud/icon-512.png';
   return `<!doctype html>
@@ -245,7 +245,7 @@ img{width:100%;max-width:340px;aspect-ratio:1;object-fit:contain;margin:10px aut
 <span class="no">${esc(x.no)}번</span>
 <img src="${esc(img)}" alt="${esc(x.name)}" referrerpolicy="no-referrer">
 <h1>${esc(x.name)}</h1>
-${x.price ? `<div class="pr">약 ${won(x.price)}<small>${esc(String(x.priceDate || x.date || '').slice(5).replace('-', '/'))} 기준</small></div>` : ''}
+${x.price ? `<div class="pr">약 ${won(x.price)} <small>${esc(String(x.priceDate || x.date || '').slice(5).replace('-', '/'))} 기준</small></div>` : ''}
 ${x.line ? `<p class="ln">${esc(x.line)}</p>` : ''}
 ${x.link ? `<a class="btn buy" href="${esc(x.link)}" rel="sponsored noopener" target="_blank">쿠팡에서 보기 →</a>` : ''}
 <a class="btn all" href="/#${esc(x.no)}">오늘의 로켓배송 특가 전체 보기</a>
