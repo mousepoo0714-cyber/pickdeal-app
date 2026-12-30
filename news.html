@@ -34,6 +34,10 @@ main{padding:14px 16px;max-width:640px;margin:0 auto}
 .btn{border:0;border-radius:10px;padding:12px 6px;font:inherit;font-size:14px;font-weight:700;background:var(--n2);color:#fff;text-align:center;text-decoration:none}
 .btn.y{background:var(--y);color:#2b2300}.btn.g{background:var(--ok)}.btn.l{background:var(--bg);color:var(--tx);border:1px solid var(--line)}
 .btn.wide{grid-column:1/-1}
+.imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.imgs .im{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--bg)}
+.imgs img{width:100%;height:100%;object-fit:cover;display:block}
+.imgs .im span{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:5px;padding:1px 5px}
 .empty{text-align:center;color:var(--sub);padding:40px 10px}
 .row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
@@ -153,13 +157,30 @@ function postCard(p) {
   el.innerHTML = `<span class="date">${esc(p.date)}</span>${p.posted ? `<span class="done">블로그 올림 ${esc(fmtDate(p.posted))}</span>` : ''}
     <div class="ttl">${esc(p.title)}</div>
     <div class="body">${esc(p.body)}</div><button class="more">전체 보기</button>
+    ${(p.images || []).length ? `<div class="imgs">${p.images.map((n, i) => `<div class="im"><img alt=""><span>${i === 0 ? '대표' : i + '위'}</span></div>`).join('')}</div>` : ''}
     <div class="btns">
       <button class="btn y" data-a="t">제목 복사</button><button class="btn y" data-a="b">본문 복사</button>
+      ${(p.images || []).length ? '<button class="btn y wide" data-a="img">블로그 이미지 전체 저장</button>' : ''}
       <a class="btn l" href="${esc(p.video)}" target="_blank" rel="noopener">영상 보기</a>
       ${p.posted ? '<button class="btn l" data-a="undo">올림 취소</button>' : '<button class="btn g" data-a="done">블로그에 올렸어요</button>'}
     </div>`;
   el.querySelector('.more').onclick = e => { const b = el.querySelector('.body'); b.classList.toggle('open'); e.target.textContent = b.classList.contains('open') ? '접기' : '전체 보기'; };
   el.querySelector('[data-a=t]').onclick = () => copy(p.title, '제목');
+  if ((p.images || []).length) {
+    el.querySelectorAll('.imgs img').forEach((im, i) => getImg(p.images[i]).then(u => im.src = u).catch(() => {}));
+    el.querySelector('[data-a=img]').onclick = async e => {
+      const b = e.target; b.disabled = true; b.textContent = '저장 중...';
+      try {
+        for (const n of p.images) {
+          const a = document.createElement('a'); a.href = await getImg(n);
+          a.download = `뉴스_${n.replace('/', '_')}`; document.body.appendChild(a); a.click(); a.remove();
+          await new Promise(r => setTimeout(r, 400));
+        }
+        toast(`이미지 ${p.images.length}장 저장했어요 (갤러리 Download 앨범)`);
+      } catch (err) { toast('이미지가 지났거나 받을 수 없어요'); }
+      b.disabled = false; b.textContent = '블로그 이미지 전체 저장';
+    };
+  }
   el.querySelector('[data-a=b]').onclick = () => copy(p.body, '본문');
   const m = el.querySelector('[data-a=done],[data-a=undo]');
   m.onclick = async () => {
@@ -204,6 +225,16 @@ function render() {
     card.appendChild(row);
   });
   vv.appendChild(card);
+}
+
+const imgCache = {};
+async function getImg(name) {
+  if (imgCache[name]) return imgCache[name];
+  const c = cfg();
+  const res = await fetch(`https://api.github.com/repos/${c.repo}/contents/${name}?ref=blog-img`, {
+    cache: 'no-store', headers: { Authorization: `Bearer ${c.token}`, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+  if (!res.ok) throw new Error('이미지 없음');
+  return imgCache[name] = URL.createObjectURL(new Blob([await res.arrayBuffer()], { type: 'image/jpeg' }));
 }
 
 async function saveClip(v, btn) {
