@@ -42,13 +42,16 @@ main{padding:14px 16px;max-width:640px;margin:0 auto}
 .row .t{flex:1;font-size:14px;line-height:1.35}
 .row .tm{font-size:12px;color:var(--sub)}
 .row a{color:var(--blue);font-size:13px;text-decoration:none;flex:none}
+.clipb{display:flex;gap:6px;margin-top:6px}
+.clipb button{border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:12.5px;font-weight:700;background:var(--y);color:#2b2300}
+.clipb button.l{background:var(--bg);color:var(--tx);border:1px solid var(--line)}
 .day{font-weight:700;font-size:13px;color:var(--sub);margin:14px 0 2px}
 label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
 input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;background:var(--bg);color:var(--tx)}
 .hint{font-size:12.5px;color:var(--sub);line-height:1.6}
 #toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#111;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
-.hide{display:none}
+.hide,.tab .cnt.hide{display:none}
 </style>
 </head>
 <body>
@@ -189,11 +192,34 @@ function render() {
     const d = new Date(v.at), day = `${d.getMonth() + 1}월 ${d.getDate()}일`;
     if (day !== last) { card.insertAdjacentHTML('beforeend', `<div class="day">${day}</div>`); last = day; }
     const label = { '아침': '아침', '저녁': '저녁', '종합': 'TOP5', '깊이': '깊이보기' }[v.edition] || v.edition;
-    card.insertAdjacentHTML('beforeend', `<div class="row"><span class="kind k-${esc(v.edition)}">${esc(label)}</span>
-      <div class="t">${esc(v.title)}<div class="tm">${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</div></div>
-      <a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener">보기</a></div>`);
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<span class="kind k-${esc(v.edition)}">${esc(label)}</span>
+      <div class="t">${esc(v.title)}<div class="tm">${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</div>
+      ${v.clip ? '<div class="clipb"><button data-a="save">클립용 영상 저장</button><button class="l" data-a="cap">클립 문구 복사</button></div>' : ''}</div>
+      <a href="https://youtu.be/${esc(v.id)}" target="_blank" rel="noopener">보기</a>`;
+    if (v.clip) {
+      row.querySelector('[data-a=save]').onclick = e => saveClip(v, e.target);
+      row.querySelector('[data-a=cap]').onclick = () => copy(v.caption || v.title, '클립 문구');
+    }
+    card.appendChild(row);
   });
   vv.appendChild(card);
+}
+
+async function saveClip(v, btn) {
+  const c = cfg(), old = btn.textContent;
+  btn.disabled = true; btn.textContent = '받는 중...';
+  try {
+    const res = await fetch(`https://api.github.com/repos/${c.repo}/contents/${encodeURIComponent(v.clip)}?ref=clips`, {
+      cache: 'no-store', headers: { Authorization: `Bearer ${c.token}`, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+    if (res.status === 404) throw new Error('최근 6개 영상만 보관해요. 이 영상은 지났어요');
+    if (!res.ok) throw new Error(`깃허브 오류 ${res.status}`);
+    const blob = new Blob([await res.arrayBuffer()], { type: 'video/mp4' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = v.clip;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    toast('저장했어요. 갤러리의 Download 앨범에서 찾을 수 있어요');
+  } catch (e) { toast(e.message); }
+  btn.disabled = false; btn.textContent = old;
 }
 
 async function refresh() {
