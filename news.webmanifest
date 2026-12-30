@@ -1,0 +1,14 @@
+{
+  "id": "./news.html",
+  "name": "30초 뉴스 블로그",
+  "short_name": "뉴스 블로그",
+  "start_url": "./news.html",
+  "scope": "./news.html",
+  "display": "standalone",
+  "background_color": "#0c1428",
+  "theme_color": "#0c1428",
+  "icons": [
+    { "src": "news-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "news-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
